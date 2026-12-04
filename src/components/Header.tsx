@@ -104,11 +104,11 @@ export function Header({
   return (
     <header className={`header ${currentBoard ? 'header-glass' : ''}`}>
       <div className="header-left">
-        <button className="header-btn header-logo" onClick={onGoHome}>
+        <button className="header-btn header-logo" onClick={onGoHome} title="Alle Boards anzeigen">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
             <path d="M3 3h8v10H3V3zm10 0h8v6h-8V3zm0 8h8v10h-8V11zM3 15h8v6H3v-6z"/>
           </svg>
-          <span className="header-label">Boards</span>
+          <span className="header-label">Übersicht</span>
         </button>
         <div className="board-menu-wrapper" ref={boardMenuRef}>
           <button className="header-btn" onClick={() => setShowBoardMenu(!showBoardMenu)}>
