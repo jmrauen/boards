@@ -1,0 +1,346 @@
+.card-item {
+  position: relative;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  /* Wie Trello: Schatten nach unten + feine Kante rundherum für mehr Kontrast */
+  box-shadow: 0 1px 1px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  /* Kein transform in der Transition: Drag & Drop positioniert per transform,
+     eine CSS-Transition darauf lässt die Karte beim Ablegen nachspringen. */
+  transition: box-shadow 0.15s;
+}
+
+.card-item:hover {
+  box-shadow: 0 2px 4px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+}
+
+.card-item.dragging {
+  box-shadow: 0 8px 16px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  /* Schräglage kommt als Inline-Style aus CardItem.tsx (mit dem DnD-transform kombiniert) */
+}
+
+.card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.card-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  line-height: 16px;
+}
+
+.card-title {
+  display: block;
+  font-size: 15px;
+  line-height: 21px;
+  color: #172b4d;
+  word-break: break-word;
+  padding-right: 20px;
+}
+
+.card-avatars {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+}
+
+/* Badges (Beschreibung, Checkliste, Fälligkeit) und Mitglieder in einer Zeile */
+.card-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+}
+
+.card-avatar-wrap {
+  margin-left: -8px;
+}
+
+.card-avatar-wrap:first-child {
+  margin-left: 0;
+}
+
+.card-avatar-wrap .avatar {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  font-size: 13px;
+  border: 2px solid white;
+}
+
+.avatar-overflow {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  font-size: 12px;
+  margin-left: -8px;
+  border: 2px solid white;
+  background: #b3bac5;
+  color: #172b4d;
+}
+
+.card-badges:empty {
+  display: none;
+}
+
+.card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: #5e6c84;
+}
+
+.checklist-badge.complete {
+  color: white;
+  background: #61bd4f;
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* Fälligkeit: rot = heute/überfällig, gelb = morgen, grün = später/erledigt */
+.due-badge.due-red,
+.due-badge.due-yellow,
+.due-badge.due-green {
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.due-badge.due-red {
+  color: white;
+  background: #c9372c;
+}
+
+.due-badge.due-yellow {
+  color: #172b4d;
+  background: #f5cd47;
+}
+
+.due-badge.due-green {
+  color: white;
+  background: #1f845a;
+}
+
+.card-edit-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.06);
+  border: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  color: #6b778c;
+}
+
+.card-item:hover .card-edit-btn {
+  opacity: 1;
+}
+
+.card-edit-btn:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: #172b4d;
+}
+
+/* ── Erledigt-Haken (wie Trello) ───────────────────────────────
+   Unerledigt: nur beim Hovern/Fokus sichtbar. Erledigt: immer sichtbar, grün.
+
+   Wichtig gegen Flackern: Beim Hovern ändert sich das Layout überhaupt nicht.
+   Rechts sind 22px fest reserviert, der Haken liegt absolut links darüber und
+   der Titel wird nur per transform verschoben. So kann kein Wort neu
+   umbrechen, die Kartenhöhe bleibt gleich und es entsteht keine
+   Hover-Schleife (Maus verlässt die Karte, weil sie kleiner wird, usw.). */
+.card-title-row {
+  position: relative;
+  padding-right: 22px;
+}
+
+.card-title-row .card-title {
+  transition: transform 0.15s ease;
+}
+
+.card-item:hover .card-title-row .card-title,
+.card-item.completed .card-title-row .card-title,
+.card-title-row:has(.card-complete-btn:focus-visible) .card-title {
+  transform: translateX(22px);
+}
+
+.card-complete-btn {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #8590a2;
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  opacity: 0;
+  transform: scale(0.6);
+  /* unsichtbar = nicht klickbar, sonst träfe ein Klick auf den Titelanfang den Haken */
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease,
+    background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.card-item:hover .card-complete-btn,
+.card-complete-btn:focus-visible,
+.card-item.completed .card-complete-btn {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.card-complete-btn:hover {
+  border-color: #172b4d;
+}
+
+.card-item.completed .card-complete-btn {
+  background: #22a06b;
+  border-color: #22a06b;
+  color: white;
+}
+
+.card-item.completed .card-complete-btn:hover {
+  background: #1f845a;
+  border-color: #1f845a;
+}
+
+.card-complete-btn:focus-visible {
+  outline: 2px solid #0c66e4;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-complete-btn,
+  .card-title-row .card-title {
+    transition: none;
+  }
+}
+
+/* Erledigte Karten: Titel gedämpft (wie Trello) */
+.card-item.completed .card-title {
+  color: #626f86;
+}
+
+/* ── Karte zwischen zwei Karten einfügen ───────────────────────── */
+/* Unsichtbare Zone im 8px-Spalt über der Karte; beim Überfahren
+   erscheint eine Linie mit „+“. */
+.card-insert {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.card-insert::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  height: 1px;
+  background: rgba(9, 30, 66, 0.28);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+/* Kleines graues Plus mittig auf der Linie, mit Aussparung in Listenfarbe */
+.card-insert-plus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 4px;
+  background: #f1f2f4;
+  border-radius: 6px;
+  color: #626f86;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 12px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+/* Erst nach kurzem Verweilen zeigen, damit es beim Überfahren nicht flackert */
+.card-insert:hover::before,
+.card-insert:hover .card-insert-plus {
+  opacity: 1;
+  transition-delay: 0.25s;
+}
+
+.card-insert:focus-visible::before,
+.card-insert:focus-visible .card-insert-plus {
+  opacity: 1;
+}
+
+.card-insert:hover .card-insert-plus {
+  color: #44546f;
+}
+
+.card-insert:focus-visible {
+  outline: none;
+}
+
+/* Während des Ziehens und auf Touch-Geräten ausblenden */
+.dnd-active .card-insert {
+  display: none;
+}
+
+@media (hover: none) {
+  .card-insert {
+    display: none;
+  }
+}
+
+/* Bildvorschau: erstes Bild unter den Anhängen, randlos oben auf der Karte */
+.card-cover {
+  margin: -8px -12px 8px;
+  border-radius: 8px 8px 0 0;
+  overflow: hidden;
+  background: #f1f2f4;
+}
+
+.card-cover img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: cover;
+  pointer-events: none;
+}

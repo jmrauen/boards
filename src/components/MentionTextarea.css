@@ -1,0 +1,98 @@
+.mention-wrap {
+  position: relative;
+}
+
+.mention-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 30;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 8px 16px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.mention-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font-size: 14px;
+  color: #172b4d;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mention-list button.active {
+  background: #e9f2ff;
+}
+
+/* Erwähnung im angezeigten Kommentar: Link mit Personenkarte beim Überfahren */
+.mention {
+  position: relative;
+  display: inline-block;
+}
+
+.mention-link {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #e9f2ff;
+  color: #0055cc !important;
+  font-weight: 600;
+  text-decoration: none !important;
+}
+
+.mention-link:hover {
+  background: #cce0ff;
+}
+
+.mention-card {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 8px 16px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+.mention:hover .mention-card,
+.mention-link:focus-visible + .mention-card {
+  opacity: 1;
+  visibility: visible;
+}
+
+.mention-card-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.mention-card-text strong {
+  font-size: 14px;
+  color: #172b4d;
+}
+
+.mention-card-text small {
+  font-size: 12px;
+  color: #5e6c84;
+}

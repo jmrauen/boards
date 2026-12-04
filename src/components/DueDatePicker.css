@@ -1,0 +1,174 @@
+.due-picker {
+  width: 264px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(9, 30, 66, 0.25), 0 0 1px rgba(9, 30, 66, 0.31);
+  padding: 12px;
+  color: #172b4d;
+  z-index: 200;
+  animation: due-picker-in 120ms ease-out;
+}
+
+/* Frei schwebend in <body> (per Portal), Position kommt aus dem Inline-Style */
+.due-picker.floating {
+  z-index: 1100;
+}
+
+/* Positionierung unter einem Auslöser (Chip oder Datums-Pill) */
+.due-picker.anchored {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 6px;
+}
+
+.due-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+  color: #44546f;
+  margin-bottom: 10px;
+}
+
+.due-picker-close {
+  position: absolute;
+  right: 0;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #626f86;
+  cursor: pointer;
+}
+
+.due-picker-close:hover {
+  background: #f1f2f4;
+}
+
+.due-picker-quick {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.due-picker-quick button {
+  flex: 1;
+  padding: 5px 0;
+  border: none;
+  border-radius: 4px;
+  background: #f1f2f4;
+  color: #172b4d;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.due-picker-quick button:hover {
+  background: #dcdfe4;
+}
+
+.due-picker-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.due-picker-month button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+  color: #44546f;
+  cursor: pointer;
+}
+
+.due-picker-month button:hover {
+  background: #f1f2f4;
+}
+
+.due-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.due-picker-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #626f86;
+  padding: 4px 0;
+}
+
+.due-picker-day {
+  height: 32px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #172b4d;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.due-picker-day:hover {
+  background: #f1f2f4;
+}
+
+.due-picker-day.outside {
+  color: #8c9bab;
+}
+
+.due-picker-day.today {
+  font-weight: 700;
+  color: #0c66e4;
+  box-shadow: inset 0 -2px 0 #0c66e4;
+}
+
+.due-picker-day.selected {
+  background: #0c66e4;
+  color: white;
+  box-shadow: none;
+}
+
+.due-picker-day:focus-visible,
+.due-picker-quick button:focus-visible,
+.due-picker-month button:focus-visible {
+  outline: 2px solid #0c66e4;
+  outline-offset: 1px;
+}
+
+/* Bewusst unauffällig: kleiner Textlink statt dicker Button */
+.due-picker-remove {
+  display: block;
+  margin: 8px auto 0;
+  padding: 2px 4px;
+  border: none;
+  background: none;
+  font-size: 12px;
+  color: #626f86;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.due-picker-remove:hover {
+  color: #ae2e24;
+}
+
+@keyframes due-picker-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .due-picker {
+    animation: none;
+  }
+}

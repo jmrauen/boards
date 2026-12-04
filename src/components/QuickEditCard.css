@@ -1,0 +1,184 @@
+/* Schnellbearbeitung (wie Trello) */
+.qe-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  /* über der fixierten ChurchTools-Navigation (z-index 1040) */
+  z-index: 1050;
+  animation: qe-fade-in 150ms ease-out;
+}
+
+.qe-wrap {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.qe-wrap.menu-left {
+  flex-direction: row-reverse;
+}
+
+.qe-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.qe-card {
+  width: 100%;
+  background: white;
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.qe-title {
+  display: block;
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #172b4d;
+  background: transparent;
+}
+
+.qe-save {
+  width: auto;
+  animation: qe-slide-in 150ms ease-out both;
+}
+
+.qe-menu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.qe-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #e6e9ed;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  animation: qe-slide-in 180ms ease-out both;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+.qe-menu-btn:hover,
+.qe-menu-btn.active {
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  transform: translateX(4px);
+}
+
+.qe-menu-btn:focus-visible {
+  outline: 2px solid #85b8ff;
+  outline-offset: 1px;
+}
+
+.qe-trigger {
+  display: contents;
+}
+
+.qe-menu-icon {
+  display: inline-flex;
+}
+
+/* Unterpanels (Labels, Mitglieder, Datum, Verschieben) neben dem Menü */
+.qe-panel {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+}
+
+.qe-wrap.menu-left .qe-panel {
+  left: auto;
+  right: calc(100% + 8px);
+}
+
+.qe-panel .label-picker,
+.qe-panel .assignee-popover {
+  position: static;
+  margin: 0;
+  width: 100%;
+}
+
+.qe-popover {
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  padding: 12px;
+  color: #172b4d;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qe-popover-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #44546f;
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+
+
+.qe-list-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 4px;
+  background: #f1f2f4;
+  color: #172b4d;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qe-list-option:hover:not(:disabled) {
+  background: #dcdfe4;
+}
+
+.qe-list-option.current {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.qe-current-tag {
+  font-size: 12px;
+  color: #626f86;
+}
+
+@keyframes qe-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes qe-slide-in {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qe-overlay,
+  .qe-save,
+  .qe-menu-btn {
+    animation: none;
+  }
+  .qe-menu-btn {
+    transition: none;
+  }
+}

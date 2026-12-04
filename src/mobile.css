@@ -1,0 +1,304 @@
+/*
+ * Mobile Darstellung (Smartphones).
+ * Wird als letzte Stylesheet-Datei geladen, damit diese Regeln die
+ * Desktop-Regeln gleicher Spezifität überschreiben.
+ */
+
+/* ── Touch-Geräte (kein Hover) ─────────────────────────────────── */
+@media (hover: none) {
+  /* Kein Doppeltipp-Zoom, auch in Dialogen (Portal-Wrapper trägt ebenfalls
+     .boards-app). Zwei-Finger-Zoom: utils/useDisableZoom.ts */
+  .boards-app,
+  .boards-app * {
+    touch-action: manipulation;
+  }
+
+  /* iOS zoomt bei Eingabefeldern unter 16px automatisch hinein */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Keine Schnellbearbeitung auf Touch: ein Tipp öffnet die Karte direkt. */
+  .card-edit-btn {
+    display: none;
+  }
+
+  .card-title {
+    padding-right: 0;
+  }
+
+  /* Checklisten-Aktionen (Person, Löschen) ebenfalls sichtbar */
+  .checklist-assignee-btn,
+  .checklist-delete {
+    opacity: 1;
+  }
+
+  /* Board-Kacheln: Löschen-Button immer sichtbar und klar abgegrenzt.
+     Vorher erschien er erst per Hover — auf Touch wurde damit beim Antippen
+     der Kachel der unsichtbare Button getroffen statt das Board geöffnet. */
+  .board-tile:hover {
+    opacity: 1;
+  }
+
+  .board-tile-delete {
+    opacity: 1;
+    width: 32px;
+    height: 32px;
+    top: 4px;
+    right: 4px;
+    font-size: 14px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .board-tile-title {
+    padding-right: 36px;
+  }
+
+  /* Keine "klebenden" Hover-Effekte nach dem Antippen */
+  .checklist-item:hover:not(.editing) {
+    background: transparent;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Auch bei schmalen Fenstern ohne Touch keine Schnellbearbeitung */
+  .card-edit-btn {
+    display: none;
+  }
+
+  .card-title {
+    padding-right: 0;
+  }
+
+  /* iOS zoomt bei Eingabefeldern unter 16px automatisch hinein */
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* ── Kopfzeile ──────────────────────────────────────────────── */
+  .header {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .header .header-btn {
+    padding: 0 10px;
+  }
+
+  .header-center {
+    min-width: 0;
+  }
+
+  .board-title-area {
+    min-width: 0;
+  }
+
+  /* Nur Symbole, damit der Board-Titel Platz hat */
+  .header-label {
+    display: none;
+  }
+
+  .header .board-title-header {
+    display: block;
+    line-height: 32px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 17px;
+  }
+
+  /* ── Board: eine Liste pro Bildschirm, rastet mittig ein ──────
+     Seitenrand 28px = 10px Abstand + 18px, die von der Nachbarliste
+     hervorschauen — so sieht man, dass es links/rechts weitergeht. */
+  .board-view {
+    container-type: inline-size;
+    padding: 12px 28px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 28px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .board-view.dnd-active {
+    scroll-snap-type: none;
+  }
+
+  .lists-container {
+    gap: 10px;
+  }
+
+  .list-column,
+  .add-list-wrapper {
+    /* 100cqw = sichtbare Breite des Boards (ohne Innenabstand) */
+    min-width: 100cqw;
+    max-width: 100cqw;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+
+
+  /* ── Boardübersicht ─────────────────────────────────────────── */
+  .board-list-inner {
+    padding: 16px 12px;
+  }
+
+  .board-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+
+  /* ── Karten-Dialog im Vollbild, gleitet von unten herein ───── */
+  .cm-overlay {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .card-modal.v2 {
+    max-width: none;
+    max-height: none;
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+  }
+
+  .cm-overlay .card-modal {
+    animation-name: cm-sheet-in;
+  }
+
+  .cm-overlay.closing .card-modal {
+    animation-name: cm-sheet-out;
+  }
+
+  /* Ein durchgehender Scrollbereich statt zwei getrennter */
+  .cm-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cm-main,
+  .cm-aside {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .cm-main {
+    padding: 16px;
+  }
+
+  .cm-title {
+    font-size: 20px;
+  }
+
+  /* ── Popover als Blatt am unteren Rand ──────────────────────── */
+  .due-picker,
+  .due-picker.anchored,
+  .assignee-popover,
+  .label-picker,
+  .popover-form,
+  .cm-chip-wrap:nth-last-child(-n + 2) .due-picker,
+  .cm-chip-wrap:nth-last-child(-n + 2) .assignee-popover,
+  .cm-chip-wrap:nth-last-child(-n + 2) .label-picker,
+  .cm-chip-wrap:nth-last-child(-n + 2) .popover-form {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    min-width: 0;
+    max-height: 75vh;
+    overflow-y: auto;
+    margin: 0;
+    z-index: 1100;
+    animation: cm-sheet-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .due-picker-day {
+    height: 40px;
+    font-size: 15px;
+  }
+
+  /* ── Schnellbearbeitung: Karte oben, Menü darunter ──────────── */
+  .qe-wrap,
+  .qe-wrap.menu-left {
+    position: fixed;
+    top: 12px !important; /* überschreibt die Desktop-Position aus dem Inline-Style */
+    left: 12px !important;
+    right: 12px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qe-editor {
+    width: 100% !important;
+  }
+
+  .qe-menu {
+    width: 100% !important;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .qe-menu-btn {
+    padding: 10px 12px;
+  }
+
+  .qe-menu-btn:hover,
+  .qe-menu-btn.active {
+    transform: none;
+  }
+
+  .qe-panel {
+    position: static;
+  }
+
+  /* ── Dialoge ─────────────────────────────────────────────────── */
+  .confirm-overlay {
+    padding: 16px;
+  }
+}
+
+@keyframes cm-sheet-in {
+  from { transform: translateY(100%); }
+}
+
+@keyframes cm-sheet-out {
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .due-picker,
+  .assignee-popover,
+  .label-picker,
+  .popover-form {
+    animation: none;
+  }
+}
+
+/* ── Erledigt-Haken auf Touch/Mobil ─────────────────────────────
+   Beim Antippen setzt der Browser kurz den Hover-Zustand — dadurch erschien
+   der Kreis und der Titel rückte, obwohl die Karte gleich aufgeht. Auf
+   Touch/Mobil daher nur bei erledigten Karten zeigen (grüner Haken). */
+@media (hover: none), (max-width: 640px) {
+  .card-item:not(.completed):hover .card-complete-btn {
+    opacity: 0;
+    transform: scale(0.6);
+    pointer-events: none;
+  }
+
+  .card-item:not(.completed):hover .card-title-row .card-title {
+    transform: none;
+  }
+
+  /* Platzreserve für den Haken nur bei erledigten Karten nötig */
+  .card-item:not(.completed) .card-title-row {
+    padding-right: 0;
+  }
+}

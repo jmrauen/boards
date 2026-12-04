@@ -1,0 +1,286 @@
+/*
+ * Sitzt links neben dem „🏷️ Labels"-Button (Drawer-Stil): so überlappt der
+ * Picker nicht die anderen Sidebar-Buttons darunter und sitzt zentral
+ * über dem Modal-Hauptinhalt — viel besser erreichbar mit der Maus.
+ *
+ * Auf schmalen Bildschirmen, wo links kein Platz mehr ist, fällt der
+ * Picker stattdessen unter den Button (siehe media query).
+ */
+.label-picker {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  width: 280px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 200;
+  padding: 10px 12px;
+  color: #172b4d;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+@media (max-width: 720px) {
+  .label-picker {
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+  }
+}
+
+.label-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+  color: #5e6c84;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ebecf0;
+  margin-bottom: 8px;
+}
+
+.label-picker-close,
+.label-picker-back {
+  background: none;
+  border: none;
+  color: #6b778c;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0 6px;
+  line-height: 1;
+  border-radius: 3px;
+}
+
+.label-picker-close:hover,
+.label-picker-back:hover {
+  background: #f4f5f7;
+  color: #172b4d;
+}
+
+.label-picker-back {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.label-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.label-picker-empty {
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b778c;
+  font-style: italic;
+}
+
+.label-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.label-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  background: #f4f5f7;
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  color: #172b4d;
+  min-width: 0;
+}
+
+.label-option:hover {
+  background: #e6e8ec;
+}
+
+.label-option.selected {
+  background: #d6e9f6;
+}
+
+.label-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.label-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label-option .check {
+  color: #0079bf;
+  font-weight: 700;
+}
+
+.label-edit-btn {
+  background: #f4f5f7;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #6b778c;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.label-edit-btn:hover {
+  background: #e6e8ec;
+  color: #172b4d;
+}
+
+.label-picker-new-btn {
+  width: 100%;
+  padding: 8px;
+  background: #f4f5f7;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: #172b4d;
+}
+
+.label-picker-new-btn:hover {
+  background: #e6e8ec;
+}
+
+/* Editor inside the picker */
+
+.label-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label-preview {
+  height: 36px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.label-editor-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5e6c84;
+  margin-top: 4px;
+}
+
+.label-editor-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid #dfe1e6;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.label-editor-input:focus {
+  border-color: #0079bf;
+}
+
+.label-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.label-color-swatch {
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+}
+
+.label-color-swatch.selected {
+  outline: 2px solid #0079bf;
+  outline-offset: 2px;
+}
+
+.label-color-swatch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.label-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.label-editor-actions .btn-primary {
+  flex: 1;
+  width: auto;
+}
+
+.label-editor-actions .btn-danger {
+  background: #e53e3e;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.label-editor-actions .btn-danger:hover {
+  background: #c53030;
+}
+
+.label-delete-btn:hover {
+  background: #ffebe6;
+  color: #c9372c;
+}
+
+.label-delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label-delete-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #44546f;
+}
+
+.label-delete-confirm .btn-danger {
+  flex: 1;
+}
+
+.label-delete-confirm .btn-cancel {
+  padding: 8px 14px;
+  font-size: 14px;
+}

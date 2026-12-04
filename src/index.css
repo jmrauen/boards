@@ -1,0 +1,55 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* Form-Controls erben standardmäßig nicht den Body-Font → explizit setzen,
+   sonst nutzt der Browser seine eigene UI-Schrift. */
+input,
+button,
+textarea,
+select {
+  font-family: inherit;
+}
+
+/* Wird per PostCSS zu `.boards-app` (Wrapper um die App). Keine eigene Schrift:
+   die Extension übernimmt die Schrift von ChurchTools. */
+body {
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #fafbfc;
+  color: #172b4d;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* Portal-Wrapper für Overlays in <body> (siehe components/Portal.tsx):
+   trägt nur die Klasse für die Style-Begrenzung, selbst ohne Größe,
+   Hintergrund und Overflow-Begrenzung. */
+.boards-app.boards-portal {
+  width: 0;
+  height: 0;
+  overflow: visible;
+  background: none;
+}

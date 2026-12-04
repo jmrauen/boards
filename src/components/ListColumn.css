@@ -1,0 +1,149 @@
+.list-column {
+  background: #f1f2f4;
+  border-radius: 12px;
+  min-width: 272px;
+  max-width: 272px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  padding: 8px 8px 0;
+  gap: 4px;
+  /* Bei langen Listen scrollt die ganze Board-Fläche — der Listenkopf bleibt oben stehen */
+  position: sticky;
+  top: -12px; /* bündig mit der Oberkante der Board-Fläche (deren Innenabstand) */
+  z-index: 1;
+  background: inherit;
+  border-radius: 12px 12px 0 0;
+}
+
+.list-title {
+  flex: 1;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #172b4d;
+  cursor: pointer;
+  border-radius: 4px;
+  word-break: break-word;
+}
+
+.list-count {
+  flex: none;
+  padding: 0 4px;
+  font-size: 14px;
+  color: #626f86;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-title:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.list-title-input {
+  flex: 1;
+  padding: 6px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  border: 2px solid #0079bf;
+  border-radius: 4px;
+  outline: none;
+  background: white;
+}
+
+.list-menu-wrapper {
+  position: relative;
+}
+
+.list-menu-btn {
+  background: none;
+  border: none;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #6b778c;
+  font-size: 17px;
+}
+
+.list-menu-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.list-dropdown {
+  right: 0;
+  left: auto;
+  min-width: 220px;
+}
+
+.list-cards {
+  flex: 1;
+  padding: 4px 8px;
+  min-height: 8px;
+  transition: background 0.2s;
+}
+
+.list-cards.dragging-over {
+  background: rgba(0, 0, 0, 0.04);
+  border-radius: 8px;
+}
+
+.list-footer {
+  padding: 4px 8px 8px;
+}
+
+.add-card-btn {
+  width: 100%;
+  padding: 8px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: #5e6c84;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-card-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #172b4d;
+}
+
+.add-card-form textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+}
+
+.add-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.add-card-actions .btn-primary {
+  width: auto;
+  padding: 6px 12px;
+}
+
+/* Eingabefeld zwischen zwei Karten */
+.insert-card-form {
+  margin-bottom: 8px;
+}
+
+/* Beim Ziehen würde das Feld die Positionen verschieben */
+.dnd-active .insert-card-form {
+  display: none;
+}

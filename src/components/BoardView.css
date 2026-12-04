@@ -1,0 +1,144 @@
+.board-view {
+  flex: 1;
+  /* Das Board scrollt nur seitlich, jede Liste senkrecht für sich (unten).
+     Beim Ziehen einer Karte scrollt die Drag-&-Drop-Bibliothek das Board
+     seitlich mit (siehe [data-card-drag] unten und BoardView.tsx). */
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px;
+}
+
+.lists-container {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 100%;
+}
+
+.add-list-wrapper {
+  min-width: 272px;
+  flex-shrink: 0;
+}
+
+.add-list-btn {
+  width: 100%;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.24);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.add-list-btn:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.add-list-form {
+  background: #ebecf0;
+  border-radius: 12px;
+  padding: 8px;
+}
+
+.add-list-form input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid #0079bf;
+  border-radius: 4px;
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+}
+
+.add-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-list-actions .btn-primary {
+  width: auto;
+  padding: 6px 12px;
+}
+
+.btn-cancel {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: #6b778c;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.btn-cancel:hover {
+  color: #172b4d;
+}
+
+/* ── Jede Liste scrollt senkrecht für sich, das Board nur seitlich ── */
+.lists-container {
+  flex: 1;
+  min-height: 0;
+}
+
+.list-column {
+  max-height: 100%;
+}
+
+.list-cards {
+  /* Höhe nach Inhalt, schrumpft erst, wenn die Liste an den Boardrand stößt */
+  flex: 0 1 auto;
+  min-height: 8px;
+  /* Nur senkrecht scrollen. Seitliche Wischgesten über einem Stapel
+     sollen das Board verschieben — deshalb kein waagrechtes Scrollen und
+     nur senkrecht „contain“ (sonst würde die Geste im Stapel hängenbleiben). */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.list-header {
+  position: static;
+}
+
+/* Eigener, schwebender Scrollbalken (ListColumn) statt des nativen,
+   der Platz neben den Karten reservieren würde. */
+.list-column {
+  position: relative;
+}
+.list-cards {
+  scrollbar-width: none;
+}
+.list-cards::-webkit-scrollbar {
+  display: none;
+}
+.list-scroll-thumb {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 6px;
+  border-radius: 3px;
+  background: rgba(9, 30, 66, 0.32);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+  z-index: 2;
+}
+.list-scroll-thumb.visible {
+  opacity: 1;
+  transition: none;
+}
+
+/* ── Während eine Karte gezogen wird ──────────────────────────────
+   Stapel kurz nicht scrollbar (hidden behält die Scrollposition), damit die
+   Drag-&-Drop-Bibliothek das Board als Scrollbereich erkennt und es beim
+   Ziehen an den linken/rechten Rand seitlich mitscrollt. */
+.board-view[data-card-drag] .list-cards {
+  overflow-y: hidden;
+}
