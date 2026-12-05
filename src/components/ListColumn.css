@@ -147,3 +147,7 @@
 .dnd-active .insert-card-form {
   display: none;
 }
+
+.list-title.readonly {
+  cursor: default;
+}

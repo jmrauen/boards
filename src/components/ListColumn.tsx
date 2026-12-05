@@ -13,6 +13,8 @@ interface ListColumnProps {
   boardLabels: Label[];
   /** Bildvorschau auf den Karten zeigen. */
   showCardCovers: boolean;
+  /** Nur ansehen: keine Bearbeitung, kein Ziehen. */
+  readOnly?: boolean;
   onUpdateTitle: (title: string) => void;
   onArchive: () => void;
   /** Ohne `beforeCardId` ans Ende des Stapels. */
@@ -28,6 +30,7 @@ export function ListColumn({
   cards,
   boardLabels,
   showCardCovers,
+  readOnly = false,
   onUpdateTitle,
   onArchive,
   onCreateCard,
@@ -96,7 +99,7 @@ export function ListColumn({
   };
 
   return (
-    <Draggable draggableId={list.id} index={index}>
+    <Draggable draggableId={list.id} index={index} isDragDisabled={readOnly}>
       {(provided) => (
         <div
           className="list-column"
@@ -115,7 +118,7 @@ export function ListColumn({
                 onKeyDown={e => { if (e.key === 'Enter') handleTitleSave(); }}
               />
             ) : (
-              <h3 className="list-title" onClick={() => setEditing(true)}>
+              <h3 className={`list-title${readOnly ? ' readonly' : ''}`} onClick={() => !readOnly && setEditing(true)}>
                 {list.title}
               </h3>
             )}
@@ -125,6 +128,7 @@ export function ListColumn({
             >
               {cards.length}
             </span>
+            {!readOnly && (
             <div className="list-menu-wrapper" ref={menuRef}>
               <button className="list-menu-btn" onClick={() => setShowMenu(!showMenu)}>⋯</button>
               {showMenu && (
@@ -139,6 +143,7 @@ export function ListColumn({
                 </div>
               )}
             </div>
+            )}
           </div>
 
           <Droppable droppableId={list.id} type="card">
@@ -178,12 +183,13 @@ export function ListColumn({
                       index={cardIndex}
                       boardLabels={boardLabels}
                       showCover={showCardCovers}
+                      readOnly={readOnly}
                       onClick={() => onCardClick(card)}
                       onQuickEdit={rect => onQuickEditCard(card, rect)}
                       onToggleComplete={() => onToggleCardComplete(card)}
                       onInsertBefore={
                         // Oberste Karte: Einfügen über ihr = an den Anfang
-                        insertBeforeId === card.id ? undefined : () => {
+                        readOnly || insertBeforeId === card.id ? undefined : () => {
                           setInsertBeforeId(card.id);
                           setInsertTitle('');
                           setAddingCard(false);
@@ -198,6 +204,7 @@ export function ListColumn({
           </Droppable>
 
           <div className="list-scroll-thumb" ref={thumbRef} aria-hidden="true" />
+          {!readOnly && (
           <div className="list-footer">
             {addingCard ? (
               <div className="add-card-form">
@@ -223,6 +230,7 @@ export function ListColumn({
               </button>
             )}
           </div>
+          )}
         </div>
       )}
     </Draggable>

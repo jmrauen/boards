@@ -67,6 +67,26 @@ let saveGeneration = 0;
 let savesInFlight = 0;
 let loadPromise: Promise<AppState | null> | null = null;
 
+// ─── Nur-Lese-Boards ───────────────────────────────────────────────────────
+
+/** Boards, für die der User nur Leserechte hat: werden nie geschrieben. */
+let readOnlyBoardIds = new Set<string>();
+/** In dieser Sitzung angelegte Kategorien (eigene Boards). */
+const createdCategoryIds = new Set<number>();
+
+export function setReadOnlyBoards(ids: Iterable<string>): void {
+  readOnlyBoardIds = new Set(ids);
+}
+
+/** ChurchTools-Kategorie eines Boards (null, solange es nicht gespeichert ist). */
+export function boardCategoryId(boardId: string): number | null {
+  return remoteBoards.get(boardId)?.categoryId ?? null;
+}
+
+export function isCategoryCreatedHere(categoryId: number): boolean {
+  return createdCategoryIds.has(categoryId);
+}
+
 // ─── Speicherfehler an die Oberfläche melden ───────────────────────────────
 
 type SaveErrorListener = (message: string | null) => void;
@@ -210,6 +230,7 @@ export async function createCategory(
         categoriesPath(moduleId),
         { customModuleId: moduleId, shorty, ...buildNamePayload(name) }
       );
+      if (created?.id) createdCategoryIds.add(created.id);
       return created.id;
     } catch (e) {
       console.warn('[boards] Category konnte nicht angelegt werden', name, e);
@@ -527,6 +548,7 @@ async function doSaveRemote(state: AppState): Promise<void> {
 
   for (const board of Object.values(state.boards)) {
     activeBoardIds.add(board.id);
+    if (readOnlyBoardIds.has(board.id)) continue;
     try {
       await saveBoard(moduleId, state, board, errors);
     } catch (e) {
@@ -537,7 +559,7 @@ async function doSaveRemote(state: AppState): Promise<void> {
 
   // Boards, die lokal gelöscht wurden, auch in CT entfernen.
   for (const [boardId, remote] of [...remoteBoards]) {
-    if (activeBoardIds.has(boardId)) continue;
+    if (activeBoardIds.has(boardId) || readOnlyBoardIds.has(boardId)) continue;
     try {
       await churchtoolsClient.deleteApi(`${categoriesPath(moduleId)}/${remote.categoryId}`);
       remoteBoards.delete(boardId);

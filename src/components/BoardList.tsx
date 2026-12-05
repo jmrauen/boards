@@ -10,12 +10,16 @@ interface BoardListProps {
   boards: Record<string, Board>;
   onSelectBoard: (id: string) => void;
   onCreateBoard: (title: string, bg: string) => string;
+  /** Darf der User Boards anlegen? */
+  canCreateBoard?: boolean;
   onDeleteBoard: (id: string) => void;
+  /** Boards, die der User nur ansehen darf (kein Löschen). */
+  readOnlyBoardIds?: Set<string>;
   /** Seitenleiste rechts neben den Boards (z. B. „Meine Aufgaben“). */
   aside?: ReactNode;
 }
 
-export function BoardList({ boards, onSelectBoard, onCreateBoard, onDeleteBoard, aside }: BoardListProps) {
+export function BoardList({ boards, onSelectBoard, onCreateBoard, canCreateBoard = true, onDeleteBoard, readOnlyBoardIds, aside }: BoardListProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [title, setTitle] = useState('');
   const [bg, setBg] = useState(BOARD_BACKGROUNDS[0]);
@@ -35,7 +39,7 @@ export function BoardList({ boards, onSelectBoard, onCreateBoard, onDeleteBoard,
     const id = onCreateBoard(titleTrimmed, bg);
     setTitle('');
     setShowCreate(false);
-    onSelectBoard(id);
+    if (id) onSelectBoard(id);
   };
 
   return (
@@ -50,16 +54,22 @@ export function BoardList({ boards, onSelectBoard, onCreateBoard, onDeleteBoard,
                 key={b.id}
                 board={b}
                 onClick={() => onSelectBoard(b.id)}
+                readOnly={!!readOnlyBoardIds?.has(b.id)}
                 onDelete={() => setBoardPendingDelete(b)}
               />
             ))}
-            <button className="board-tile create-tile" onClick={() => setShowCreate(true)}>
-              <span>Neues Board erstellen</span>
-            </button>
+            {!canCreateBoard && sorted.length === 0 && (
+              <p className="board-list-empty">Für dich sind noch keine Boards freigegeben.</p>
+            )}
+            {canCreateBoard && (
+              <button className="board-tile create-tile" onClick={() => setShowCreate(true)}>
+                <span>Neues Board erstellen</span>
+              </button>
+            )}
           </div>
         </section>
 
-        {showCreate && (
+        {showCreate && canCreateBoard && (
           <Portal>
             <div className="modal-overlay" onClick={() => setShowCreate(false)}>
               <div className="modal" onClick={e => e.stopPropagation()}>
@@ -185,8 +195,10 @@ function BoardTile({
   board,
   onClick,
   onDelete,
+  readOnly,
 }: {
   board: Board;
+  readOnly: boolean;
   onClick: () => void;
   onDelete: () => void;
 }) {
@@ -198,6 +210,9 @@ function BoardTile({
     >
       <span className="board-tile-title">{board.title}</span>
       {board.starred && <span className="board-tile-star">★</span>}
+      {readOnly ? (
+        <span className="board-tile-readonly" title="Nur Leserechte">Nur lesen</span>
+      ) : (
       <button
         className="board-tile-delete"
         onClick={e => {
@@ -207,6 +222,7 @@ function BoardTile({
       >
         ✕
       </button>
+      )}
     </div>
   );
 }

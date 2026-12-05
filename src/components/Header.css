@@ -785,3 +785,12 @@
   height: 16px;
   margin: 0;
 }
+
+.board-title-header.readonly,
+.star-btn.readonly {
+  cursor: default;
+}
+
+.board-title-header.readonly:hover {
+  background: none;
+}

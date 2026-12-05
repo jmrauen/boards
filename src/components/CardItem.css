@@ -344,3 +344,8 @@
   object-fit: cover;
   pointer-events: none;
 }
+
+/* Nur Leserechte: Haken zeigt den Status, ist aber nicht klickbar */
+.card-complete-btn:disabled {
+  cursor: inherit;
+}

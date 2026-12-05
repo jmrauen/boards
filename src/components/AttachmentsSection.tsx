@@ -13,6 +13,8 @@ interface AttachmentsSectionProps {
   attachments: CardAttachment[];
   /** Wiki-Kategorie des Boards; ohne sie ist kein Upload möglich. */
   wikiCategoryId: number | null;
+  /** Nur ansehen: nichts hinzufügen oder löschen. */
+  readOnly?: boolean;
   authorName?: string;
   onChange: (attachments: CardAttachment[]) => void;
 }
@@ -21,7 +23,7 @@ interface AttachmentsSectionProps {
  * Dateien und Bilder einer Karte. Hochgeladen wird in die Wiki-Seite
  * „Dateiablage“ der Board-Kategorie; an der Karte stehen nur die Links.
  */
-export function AttachmentsSection({ attachments, wikiCategoryId, authorName, onChange }: AttachmentsSectionProps) {
+export function AttachmentsSection({ attachments, wikiCategoryId, readOnly = false, authorName, onChange }: AttachmentsSectionProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
     latest.current = attachments;
   }, [attachments]);
 
-  const canUpload = wikiCategoryId != null;
+  const canUpload = !readOnly && wikiCategoryId != null;
 
   const upload = async (files: File[]) => {
     if (!files.length || wikiCategoryId == null) return;
@@ -105,6 +107,8 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
   const files = attachments.filter(a => !a.isImage && !a.isLink);
   const links = attachments.filter(a => a.isLink);
 
+  if (readOnly && attachments.length === 0) return null;
+
   return (
     <section
       className={`cm-section att-section ${dragOver ? 'drag-over' : ''}`}
@@ -130,6 +134,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
           </svg>{' '}
           Anhänge
         </h4>
+        {!readOnly && (
         <span className="att-header-actions">
           <button className="cm-section-action" onClick={() => setLinkOpen(o => !o)}>
             Link
@@ -144,6 +149,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
             </button>
           )}
         </span>
+        )}
         <input
           ref={fileRef}
           type="file"
@@ -211,7 +217,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
               </a>
               <span className="att-actions">
                 <button onClick={() => void copyLink(a)}>{copiedId === a.id ? 'Kopiert' : 'Kopieren'}</button>
-                <button onClick={() => setPendingDelete(a)}>Entfernen</button>
+                {!readOnly && <button onClick={() => setPendingDelete(a)}>Entfernen</button>}
               </span>
             </li>
           ))}
@@ -229,7 +235,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
                 <span className="att-name" title={a.name}>{a.name}</span>
                 <span className="att-actions">
                   <button onClick={() => void copyLink(a)}>{copiedId === a.id ? 'Kopiert' : 'Link'}</button>
-                  <button onClick={() => setPendingDelete(a)}>Löschen</button>
+                  {!readOnly && <button onClick={() => setPendingDelete(a)}>Löschen</button>}
                 </span>
               </figcaption>
             </figure>
@@ -252,7 +258,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
               </a>
               <span className="att-actions">
                 <button onClick={() => void copyLink(a)}>{copiedId === a.id ? 'Kopiert' : 'Link'}</button>
-                <button onClick={() => setPendingDelete(a)}>Löschen</button>
+                {!readOnly && <button onClick={() => setPendingDelete(a)}>Löschen</button>}
               </span>
             </li>
           ))}
@@ -264,7 +270,7 @@ export function AttachmentsSection({ attachments, wikiCategoryId, authorName, on
           {uploading > 0 ? 'Lädt hoch …' : 'Dateien oder Bilder hierher ziehen oder klicken'}
         </button>
       )}
-      {!canUpload && attachments.length === 0 && !linkOpen && (
+      {!readOnly && !canUpload && attachments.length === 0 && !linkOpen && (
         <p className="att-hint">
           Links kannst du jederzeit hinzufügen. Für Dateien und Bilder in den Board-Einstellungen eine Dateiablage wählen.
         </p>

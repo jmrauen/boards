@@ -1312,3 +1312,27 @@ img.avatar {
   /* Leere Checklisten bleiben ein Ablageziel. */
   min-height: 4px;
 }
+
+/* Nur Leserechte: nichts soll klickbar wirken */
+.card-modal .cm-status-dot:disabled,
+.card-modal .cm-list-chip.readonly,
+.card-modal .assignee-chip.readonly,
+.card-modal .due-date-pill:disabled,
+.card-modal .cm-title.readonly,
+.card-modal .desc-display.readonly,
+.card-modal .checklist-item input[type='checkbox']:disabled {
+  cursor: default;
+}
+
+.card-modal .cm-list-chip.readonly:hover,
+.card-modal .assignee-chip.readonly:hover,
+.card-modal .desc-display.readonly:hover {
+  background: #f4f5f7;
+  border-color: transparent;
+}
+
+.cm-readonly-empty {
+  margin: 0;
+  font-size: 14px;
+  color: #626f86;
+}

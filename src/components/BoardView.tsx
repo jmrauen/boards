@@ -18,6 +18,8 @@ import './BoardView.css';
 
 interface BoardViewProps {
   board: Board;
+  /** Nur ansehen: keine Bearbeitung, kein Ziehen. */
+  readOnly?: boolean;
   /** Karten mit Fälligkeit in der Zukunft ausblenden. */
   hideFutureDue?: boolean;
   /** Name des angemeldeten Users. */
@@ -67,6 +69,7 @@ interface BoardViewProps {
 
 export function BoardView({
   board,
+  readOnly = false,
   hideFutureDue = false,
   currentUserName,
   lists,
@@ -241,6 +244,7 @@ export function BoardView({
                   cards={visibleCardIds(list.id).map(id => cards[id])}
                   boardLabels={board.labels ?? []}
                   showCardCovers={board.showCardCovers !== false}
+                  readOnly={readOnly}
                   onUpdateTitle={(title) => onUpdateList(list.id, { title })}
                   onArchive={() => onArchiveList(board.id, list.id)}
                   onCreateCard={(title, beforeCardId) => onCreateCard(list.id, title, beforeCardId)}
@@ -250,6 +254,7 @@ export function BoardView({
                 />
               ))}
               {provided.placeholder}
+              {!readOnly && (
               <div className="add-list-wrapper">
                 {addingList ? (
                   <div className="add-list-form">
@@ -274,11 +279,12 @@ export function BoardView({
                   </button>
                 )}
               </div>
+              )}
             </div>
           )}
         </Droppable>
 
-      {quickEdit && quickEditCard && (
+      {quickEdit && quickEditCard && !readOnly && (
         <QuickEditCard
           card={quickEditCard}
           boardPeople={boardPeople}
@@ -310,6 +316,7 @@ export function BoardView({
         <Suspense fallback={null}>
         <CardModal
           card={selectedCard}
+          readOnly={readOnly}
           listId={selectedListId}
           listTitle={lists[selectedListId]?.title || ''}
           availableLists={activeLists.map(l => ({ id: l.id, title: l.title }))}

@@ -27,6 +27,8 @@ interface HeaderProps {
   onSelectBoard: (id: string) => void;
   onGoHome: () => void;
   onCreateBoard: (title: string, bg: string) => string;
+  /** Darf der User Boards anlegen? */
+  canCreateBoard?: boolean;
   onUpdateBoard: (id: string, updates: Partial<Board>) => void;
   notifications: Notification[];
   onMarkNotificationRead: (id: string) => void;
@@ -40,6 +42,8 @@ interface HeaderProps {
   /** Anzahl der Karten mit Fälligkeit in der Zukunft. */
   futureDueCount: number;
   onToggleHideFutureDue: () => void;
+  /** Aktuelles Board nur ansehen: kein Umbenennen, keine Einstellungen. */
+  readOnly?: boolean;
 }
 
 export function Header({
@@ -50,6 +54,7 @@ export function Header({
   onSelectBoard,
   onGoHome,
   onCreateBoard,
+  canCreateBoard = true,
   onUpdateBoard,
   notifications,
   onMarkNotificationRead,
@@ -60,6 +65,7 @@ export function Header({
   hideFutureDue,
   futureDueCount,
   onToggleHideFutureDue,
+  readOnly = false,
 }: HeaderProps) {
   const [showBoardMenu, setShowBoardMenu] = useState(false);
   const [showBoardSettings, setShowBoardSettings] = useState(false);
@@ -105,7 +111,7 @@ export function Header({
     const id = onCreateBoard(titleTrimmed, newBg);
     setNewTitle('');
     setShowCreateModal(false);
-    onSelectBoard(id);
+    if (id) onSelectBoard(id);
   };
 
   return (
@@ -170,9 +176,10 @@ export function Header({
               </div>
             ) : (
               <h1
-                className="board-title-header"
-                title="Klicken zum Umbenennen"
+                className={`board-title-header${readOnly ? ' readonly' : ''}`}
+                title={readOnly ? undefined : 'Klicken zum Umbenennen'}
                 onClick={() => {
+                  if (readOnly) return;
                   setBoardTitleDraft(currentBoard.title);
                   setEditingBoardTitle(true);
                 }}
@@ -180,6 +187,9 @@ export function Header({
                 {currentBoard.title}
               </h1>
             )}
+            {readOnly ? (
+              currentBoard.starred && <span className="star-btn starred readonly" aria-label="Markiert">★</span>
+            ) : (
             <button
               className={`star-btn ${currentBoard.starred ? 'starred' : ''}`}
               onClick={() => onUpdateBoard(currentBoard.id, { starred: !currentBoard.starred })}
@@ -187,6 +197,7 @@ export function Header({
             >
               {currentBoard.starred ? '★' : '☆'}
             </button>
+            )}
             <BoardMembers state={state} boardId={currentBoard.id} />
             <button
               className={`board-filter-btn ${hideFutureDue ? 'active' : ''}`}
@@ -207,6 +218,7 @@ export function Header({
                 </span>
               )}
             </button>
+            {!readOnly && (
             <div className="board-settings-wrapper" ref={boardSettingsRef}>
               <button
                 className="board-settings-btn"
@@ -301,18 +313,29 @@ export function Header({
                 </div>
               )}
             </div>
+            )}
+            {readOnly && (
+              <button className="board-settings-btn" onClick={onOpenReport} title="Änderungsbericht (PDF)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                  <path d="M14 3v6h6M8 13h8M8 17h5" />
+                </svg>
+              </button>
+            )}
           </div>
         )}
       </div>
 
       <div className="header-right">
-        <button
-          className="header-btn create-btn"
-          onClick={() => setShowCreateModal(true)}
-          aria-label="Board erstellen"
-        >
-          + <span className="header-label">Erstellen</span>
-        </button>
+        {canCreateBoard && (
+          <button
+            className="header-btn create-btn"
+            onClick={() => setShowCreateModal(true)}
+            aria-label="Board erstellen"
+          >
+            + <span className="header-label">Erstellen</span>
+          </button>
+        )}
         <NotificationBell
           notifications={notifications}
           onMarkRead={onMarkNotificationRead}
@@ -322,7 +345,7 @@ export function Header({
         />
       </div>
 
-      {showCreateModal && (
+      {showCreateModal && canCreateBoard && (
         <Portal>
           <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
             <div className="modal create-board-modal" onClick={e => e.stopPropagation()}>

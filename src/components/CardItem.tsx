@@ -15,6 +15,8 @@ interface CardItemProps {
   boardLabels: Label[];
   /** Erstes Bild unter den Anhängen als Vorschau zeigen. */
   showCover?: boolean;
+  /** Nur ansehen: kein Ziehen, Abhaken oder Schnellbearbeiten. */
+  readOnly?: boolean;
   onClick: () => void;
   /** Öffnet die Schnellbearbeitung; rect = Position der Karte. */
   onQuickEdit: (rect: DOMRect) => void;
@@ -23,9 +25,10 @@ interface CardItemProps {
   onInsertBefore?: () => void;
 }
 
-export function CardItem({ card, index, boardLabels, showCover = true, onClick, onQuickEdit, onToggleComplete, onInsertBefore }: CardItemProps) {
+export function CardItem({ card, index, boardLabels, showCover = true, readOnly = false, onClick, onQuickEdit, onToggleComplete, onInsertBefore }: CardItemProps) {
   const openQuickEdit = (el: Element) => {
     // Auf dem Handy/Touch keine Schnellbearbeitung — dort öffnet ein Tipp die Karte direkt.
+    if (readOnly) return;
     if (window.matchMedia(TOUCH_OR_NARROW).matches) return;
     const cardEl = el.closest('.card-item');
     if (cardEl) onQuickEdit(cardEl.getBoundingClientRect());
@@ -38,7 +41,7 @@ export function CardItem({ card, index, boardLabels, showCover = true, onClick, 
   const hasBadges = !!card.description || totalChecklist > 0 || !!card.dueDate || attachmentCount > 0;
 
   return (
-    <Draggable draggableId={card.id} index={index}>
+    <Draggable draggableId={card.id} index={index} isDragDisabled={readOnly}>
       {(provided, snapshot) => (
         <div
           className={`card-item ${snapshot.isDragging ? 'dragging' : ''} ${card.completed ? 'completed' : ''}`}
@@ -49,7 +52,7 @@ export function CardItem({ card, index, boardLabels, showCover = true, onClick, 
           onClick={onClick}
           onContextMenu={e => {
             // Langes Drücken auf Touch startet das Ziehen bzw. ist das System-Menü — nicht abfangen.
-            if (window.matchMedia(TOUCH_OR_NARROW).matches) return;
+            if (readOnly || window.matchMedia(TOUCH_OR_NARROW).matches) return;
             e.preventDefault();
             openQuickEdit(e.currentTarget);
           }}
@@ -101,6 +104,8 @@ export function CardItem({ card, index, boardLabels, showCover = true, onClick, 
               className="card-complete-btn"
               role="checkbox"
               aria-checked={!!card.completed}
+              aria-disabled={readOnly || undefined}
+              disabled={readOnly}
               aria-label={card.completed ? 'Als nicht erledigt markieren' : 'Als erledigt markieren'}
               title={card.completed ? 'Als nicht erledigt markieren' : 'Als erledigt markieren'}
               onClick={e => {
@@ -165,6 +170,7 @@ export function CardItem({ card, index, boardLabels, showCover = true, onClick, 
               )}
             </div>
           )}
+          {!readOnly && (
           <button
             type="button"
             className="card-edit-btn"
@@ -179,6 +185,7 @@ export function CardItem({ card, index, boardLabels, showCover = true, onClick, 
               <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
             </svg>
           </button>
+          )}
         </div>
       )}
     </Draggable>

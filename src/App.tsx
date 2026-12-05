@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState } from './hooks/useAppState';
 import { Header } from './components/Header';
 import { BoardList } from './components/BoardList';
@@ -7,7 +7,14 @@ import { BoardView } from './components/BoardView';
 import { ReportPage } from './components/ReportPage';
 import { initChurchTools, type CtUser } from './utils/ct';
 import { boardBackgroundStyle } from './utils/background';
-import { isModuleMissing, subscribeSaveError } from './utils/kvStore';
+import {
+  boardCategoryId,
+  isCategoryCreatedHere,
+  isModuleMissing,
+  setReadOnlyBoards,
+  subscribeSaveError,
+} from './utils/kvStore';
+import { canEditBoardData, loadBoardsPermissions, type BoardsPermissions } from './utils/permissions';
 import { useFitToViewport } from './utils/useFitToViewport';
 import { useHideFutureDue, isFutureDue } from './utils/useCardFilter';
 import { useDisableZoom } from './utils/useDisableZoom';
@@ -138,6 +145,60 @@ function App() {
 
   const currentBoard = currentBoardId ? state.boards[currentBoardId] || null : null;
   const [hideFutureDue, setHideFutureDue] = useHideFutureDue(currentBoard?.id ?? null);
+
+  // ── Leserechte ──────────────────────────────────────────────────────
+  // Rechte neu lesen, sobald Boards (Kategorien) dazukommen oder wegfallen.
+  const [permissions, setPermissions] = useState<BoardsPermissions | null>(null);
+  const categoryKey = loaded
+    ? Object.keys(state.boards).map(id => boardCategoryId(id) ?? '').sort().join(',')
+    : '';
+  useEffect(() => {
+    if (!loaded) return;
+    let alive = true;
+    loadBoardsPermissions().then(p => {
+      if (alive) setPermissions(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [loaded, categoryKey]);
+
+  /** Boards, die der User nur ansehen darf. Ohne lesbare Rechte: keine Einschränkung. */
+  const readOnlyBoardIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!permissions) return ids;
+    for (const id of Object.keys(state.boards)) {
+      const cat = boardCategoryId(id);
+      // Neue, noch nicht gespeicherte oder selbst angelegte Boards sind eigene Boards.
+      if (cat == null || isCategoryCreatedHere(cat)) continue;
+      if (!canEditBoardData(permissions, cat)) ids.add(id);
+    }
+    return ids;
+    // categoryKey: Kategorie-IDs stehen im kvStore, nicht im State
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [permissions, state.boards, categoryKey]);
+  useEffect(() => setReadOnlyBoards(readOnlyBoardIds), [readOnlyBoardIds]);
+  const currentReadOnly = !!currentBoard && readOnlyBoardIds.has(currentBoard.id);
+  /** Boards anlegen = Kategorie anlegen. Ohne lesbare Rechte: erlaubt wie bisher. */
+  const canCreateBoard = !permissions || permissions['create custom category'] === true;
+  const guardedCreateBoard = (title: string, bg: string): string => {
+    if (!canCreateBoard) {
+      showToast('Du hast keine Berechtigung, Boards anzulegen.', true);
+      return '';
+    }
+    return createBoard(title, bg);
+  };
+
+  /** Änderung an einem Nur-Lese-Board abfangen (z. B. aus „Meine Aufgaben“). */
+  const blockReadOnly = (boardId: string | undefined | null): boolean => {
+    if (!boardId || !readOnlyBoardIds.has(boardId)) return false;
+    showToast('Dieses Board kannst du nur ansehen, nicht ändern.', true);
+    return true;
+  };
+  const boardOfCard = (cardId: string) =>
+    Object.values(state.boards).find(b =>
+      b.listOrder.some(lid => state.lists[lid]?.cardIds.includes(cardId))
+    )?.id;
   // Anzahl der Karten mit Fälligkeit in der Zukunft (für den Filter-Schalter)
   const futureDueCount = currentBoard
     ? currentBoard.listOrder
@@ -279,6 +340,15 @@ function App() {
           Browser gesichert. {saveError}
         </div>
       )}
+      {currentReadOnly && (
+        <div className="readonly-banner" role="status">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          Nur Leserechte: Du kannst dieses Board ansehen, aber nichts ändern.
+        </div>
+      )}
       {!ctError && isModuleMissing() && (
         <div className="ct-error-banner">
           ⚠️ Custom-Module „boards" ist in ChurchTools noch nicht registriert —
@@ -293,8 +363,12 @@ function App() {
         state={state}
         onSelectBoard={setCurrentBoardId}
         onGoHome={() => setCurrentBoardId(null)}
-        onCreateBoard={createBoard}
-        onUpdateBoard={updateBoard}
+        onCreateBoard={guardedCreateBoard}
+        canCreateBoard={canCreateBoard}
+        onUpdateBoard={(id, updates) => {
+          if (!blockReadOnly(id)) updateBoard(id, updates);
+        }}
+        readOnly={currentReadOnly}
         notifications={notifications}
         onMarkNotificationRead={markNotificationRead}
         onMarkAllNotificationsRead={markAllNotificationsRead}
@@ -322,6 +396,7 @@ function App() {
       ) : currentBoard ? (
         <BoardView
           board={currentBoard}
+          readOnly={currentReadOnly}
           hideFutureDue={hideFutureDue}
           currentUserName={`${user.firstName} ${user.lastName}`.trim()}
           lists={state.lists}
@@ -366,8 +441,12 @@ function App() {
         <BoardList
           boards={state.boards}
           onSelectBoard={setCurrentBoardId}
-          onCreateBoard={createBoard}
-          onDeleteBoard={deleteBoard}
+          onCreateBoard={guardedCreateBoard}
+          canCreateBoard={canCreateBoard}
+          onDeleteBoard={id => {
+            if (!blockReadOnly(id)) deleteBoard(id);
+          }}
+          readOnlyBoardIds={readOnlyBoardIds}
           aside={
             <MyTodos
               state={state}
@@ -376,8 +455,12 @@ function App() {
                 setCurrentBoardId(boardId);
                 setPendingOpenCardId(cardId);
               }}
-              onCompleteCard={cardId => updateCard(cardId, { completed: true })}
-              onToggleChecklistItem={toggleChecklistItem}
+              onCompleteCard={cardId => {
+                if (!blockReadOnly(boardOfCard(cardId))) updateCard(cardId, { completed: true });
+              }}
+              onToggleChecklistItem={(cardId, clId, itemId) => {
+                if (!blockReadOnly(boardOfCard(cardId))) toggleChecklistItem(cardId, clId, itemId);
+              }}
             />
           }
         />

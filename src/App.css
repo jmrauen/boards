@@ -38,6 +38,20 @@
   text-align: center;
 }
 
+/* Hinweis bei Boards, die man nur ansehen darf */
+.readonly-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #e9f2ff;
+  border-bottom: 1px solid #85b8ff;
+  color: #09326c;
+  padding: 7px 16px;
+  font-size: 14px;
+  text-align: center;
+}
+
 /* Kurze Rückmeldung unten in der Mitte (z. B. „E-Mail gesendet“) */
 .boards-toast {
   position: fixed;

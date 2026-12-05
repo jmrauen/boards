@@ -6,6 +6,8 @@ import { AssigneePicker } from './AssigneePicker';
 
 interface ChecklistSectionProps {
   checklist: Checklist;
+  /** Nur ansehen: Abhaken, Bearbeiten und Verschieben aus. */
+  readOnly?: boolean;
   /** Griff zum Verschieben der ganzen Checkliste (Kopfzeile). */
   dragHandleProps?: DraggableProvidedDragHandleProps | null;
   /** Zuletzt zugewiesene Personen dieses Boards (Vorschläge). */
@@ -21,6 +23,7 @@ interface ChecklistSectionProps {
 
 export function ChecklistSection({
   checklist,
+  readOnly = false,
   dragHandleProps,
   boardPeople = [],
   onUpdateTitle,
@@ -72,7 +75,7 @@ export function ChecklistSection({
 
   return (
     <section className="modal-section checklist-section">
-      <div className="checklist-header" {...dragHandleProps} title="Ziehen zum Verschieben">
+      <div className="checklist-header" {...dragHandleProps} title={readOnly ? undefined : 'Ziehen zum Verschieben'}>
         <h4>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
@@ -90,11 +93,12 @@ export function ChecklistSection({
               }}
             />
           ) : (
-            <span className="checklist-title-text" onClick={() => setEditingTitle(true)}>
+            <span className="checklist-title-text" onClick={() => !readOnly && setEditingTitle(true)}>
               {checklist.title}
             </span>
           )}
         </h4>
+        {!readOnly && (
         <button
           className="checklist-delete-btn"
           onClick={() => {
@@ -103,6 +107,7 @@ export function ChecklistSection({
         >
           Löschen
         </button>
+        )}
       </div>
 
       <div className="checklist-progress">
@@ -123,7 +128,7 @@ export function ChecklistSection({
             key={item.id}
             draggableId={item.id}
             index={index}
-            isDragDisabled={editingItemId === item.id}
+            isDragDisabled={readOnly || editingItemId === item.id}
           >
             {(drag, snapshot) => (
           <div
@@ -135,6 +140,7 @@ export function ChecklistSection({
             <input
               type="checkbox"
               checked={item.completed}
+              disabled={readOnly}
               onChange={() => onToggleItem(item.id)}
             />
             {editingItemId === item.id ? (
@@ -168,16 +174,25 @@ export function ChecklistSection({
             ) : (
               <span
                 className={`checklist-item-text ${item.completed ? 'completed' : ''}`}
-                role="button"
-                tabIndex={0}
-                onClick={() => startEditItem(item.id, item.text)}
+                role={readOnly ? undefined : 'button'}
+                tabIndex={readOnly ? undefined : 0}
+                onClick={() => !readOnly && startEditItem(item.id, item.text)}
                 onKeyDown={e => {
-                  if (e.key === 'Enter') startEditItem(item.id, item.text);
+                  if (!readOnly && e.key === 'Enter') startEditItem(item.id, item.text);
                 }}
               >
                 {item.text}
               </span>
             )}
+            {readOnly ? (
+              item.assignee && (
+                <div className="checklist-item-actions readonly">
+                  <span className="checklist-assignee-btn assigned" title={`${item.assignee.firstName} ${item.assignee.lastName}`}>
+                    <Avatar person={item.assignee} />
+                  </span>
+                </div>
+              )
+            ) : (
             <div className="checklist-item-actions">
               <div className="checklist-assignee-wrapper">
                 <button
@@ -218,6 +233,7 @@ export function ChecklistSection({
                 ✕
               </button>
             </div>
+            )}
           </div>
             )}
           </Draggable>
@@ -227,7 +243,7 @@ export function ChecklistSection({
         )}
       </Droppable>
 
-      {adding ? (
+      {readOnly ? null : adding ? (
         <div className="add-check-form">
           <input
             autoFocus

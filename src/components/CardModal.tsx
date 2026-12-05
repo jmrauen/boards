@@ -21,6 +21,8 @@ import { CommentMarkdown } from './CommentMarkdown';
 
 interface CardModalProps {
   card: Card;
+  /** Nur ansehen: alle Bearbeitungsmöglichkeiten ausblenden. */
+  readOnly?: boolean;
   listId: string;
   listTitle: string;
   /** All non-archived lists on this board, so the header dropdown can move the card. */
@@ -71,6 +73,7 @@ const CLOSE_ANIMATION_MS = 150;
 
 export function CardModal({
   card,
+  readOnly = false,
   listId,
   listTitle,
   availableLists,
@@ -236,14 +239,15 @@ export function CardModal({
             <div className="cm-topbar-left">
               <div className="cm-list-selector" ref={listMenuRef}>
                 <button
-                  className="cm-list-chip"
-                  onClick={() => setShowListMenu(v => !v)}
-                  title="Liste wechseln"
+                  className={`cm-list-chip${readOnly ? ' readonly' : ''}`}
+                  onClick={() => !readOnly && setShowListMenu(v => !v)}
+                  title={readOnly ? undefined : 'Liste wechseln'}
+                  disabled={readOnly}
                 >
                   <span>{listTitle}</span>
-                  <span className="cm-caret">▾</span>
+                  {!readOnly && <span className="cm-caret">▾</span>}
                 </button>
-                {showListMenu && (
+                {showListMenu && !readOnly && (
                   <div className="cm-menu">
                     {availableLists.map(l => (
                       <button
@@ -263,6 +267,7 @@ export function CardModal({
               </div>
             </div>
             <div className="cm-topbar-right">
+              {!readOnly && (
               <div className="cm-more-menu" ref={moreMenuRef}>
                 <button
                   className="cm-icon-btn"
@@ -289,6 +294,7 @@ export function CardModal({
                   </div>
                 )}
               </div>
+              )}
               <button className="cm-icon-btn" onClick={requestClose} title="Schließen" aria-label="Schließen">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M18 6L6 18M6 6l12 12" />
@@ -308,7 +314,8 @@ export function CardModal({
                   role="checkbox"
                   aria-checked={!!card.completed}
                   aria-label={card.completed ? 'Als nicht erledigt markieren' : 'Als erledigt markieren'}
-                  title={card.completed ? 'Als nicht erledigt markieren' : 'Als erledigt markieren'}
+                  title={readOnly ? (card.completed ? 'Erledigt' : 'Offen') : card.completed ? 'Als nicht erledigt markieren' : 'Als erledigt markieren'}
+                  disabled={readOnly}
                   onClick={() => onUpdate({ completed: !card.completed })}
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -337,13 +344,14 @@ export function CardModal({
                     }}
                   />
                 ) : (
-                  <h2 className="cm-title" onClick={() => setEditingTitle(true)}>
+                  <h2 className={`cm-title${readOnly ? ' readonly' : ''}`} onClick={() => !readOnly && setEditingTitle(true)}>
                     {card.title}
                   </h2>
                 )}
               </div>
 
               {/* Action chips */}
+              {!readOnly && (
               <div className="cm-chip-row">
                 <div className="cm-chip-wrap">
                   <button
@@ -450,6 +458,7 @@ export function CardModal({
                   )}
                 </div>
               </div>
+              )}
 
               {/* Labels chips display */}
               {cardLabels.length > 0 && (
@@ -480,13 +489,14 @@ export function CardModal({
                       return (
                         <button
                           key={a.id}
-                          className={`assignee-chip ${blockingCount > 0 ? 'locked' : ''}`}
-                          title={tooltip}
+                          className={`assignee-chip ${blockingCount > 0 ? 'locked' : ''}${readOnly ? ' readonly' : ''}`}
+                          title={readOnly ? `${a.firstName} ${a.lastName}` : tooltip}
+                          disabled={readOnly}
                           onClick={() => handleToggleAssignee(a)}
                         >
                           <Avatar person={a} />
                           <span>{a.firstName} {a.lastName}</span>
-                          <span className="assignee-remove">{blockingCount > 0 ? '🔒' : '✕'}</span>
+                          {!readOnly && <span className="assignee-remove">{blockingCount > 0 ? '🔒' : '✕'}</span>}
                         </button>
                       );
                     })}
@@ -504,7 +514,8 @@ export function CardModal({
                       ref={duePillRef}
                       data-due-trigger
                       className={`due-date-pill due-${dueTone(dueStatus(card.dueDate, card.completed))}`}
-                      title="Fälligkeitsdatum ändern"
+                      title={readOnly ? undefined : 'Fälligkeitsdatum ändern'}
+                      disabled={readOnly}
                       onClick={() => setActiveChip(activeChip === 'duePill' ? null : 'duePill')}
                     >
                       {formatDueLong(card.dueDate)}
@@ -513,9 +524,11 @@ export function CardModal({
                           {DUE_LABEL[dueStatus(card.dueDate, card.completed)]}
                         </span>
                       )}
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M6 9l6 6 6-6" />
-                      </svg>
+                      {!readOnly && (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M6 9l6 6 6-6" />
+                        </svg>
+                      )}
                     </button>
                     {activeChip === 'duePill' && (
                       <DueDatePicker
@@ -538,7 +551,7 @@ export function CardModal({
                     </svg>{' '}
                     Beschreibung
                   </h4>
-                  {!editingDesc && card.description && (
+                  {!editingDesc && card.description && !readOnly && (
                     <button
                       className="cm-section-action"
                       onClick={() => {
@@ -585,14 +598,20 @@ export function CardModal({
                   </div>
                 ) : card.description ? (
                   <div
-                    className="desc-display"
-                    onClick={() => { setDescription(card.description); setEditingDesc(true); }}
-                    title="Klicken zum Bearbeiten"
+                    className={`desc-display${readOnly ? ' readonly' : ''}`}
+                    onClick={() => {
+                      if (readOnly) return;
+                      setDescription(card.description);
+                      setEditingDesc(true);
+                    }}
+                    title={readOnly ? undefined : 'Klicken zum Bearbeiten'}
                   >
                     <div className="desc-markdown">
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>{card.description}</ReactMarkdown>
                     </div>
                   </div>
+                ) : readOnly ? (
+                  <p className="cm-readonly-empty">Keine Beschreibung.</p>
                 ) : (
                   <button
                     className="desc-empty-btn"
@@ -609,6 +628,7 @@ export function CardModal({
               <AttachmentsSection
                 attachments={card.attachments ?? []}
                 wikiCategoryId={wikiCategoryId}
+                readOnly={readOnly}
                 authorName={currentUserName || undefined}
                 onChange={attachments => onUpdate({ attachments })}
               />
@@ -619,7 +639,7 @@ export function CardModal({
                   {provided => (
                     <div ref={provided.innerRef} {...provided.droppableProps}>
                       {card.checklists.map((checklist, index) => (
-                        <Draggable key={checklist.id} draggableId={`cl-${checklist.id}`} index={index}>
+                        <Draggable key={checklist.id} draggableId={`cl-${checklist.id}`} index={index} isDragDisabled={readOnly}>
                           {(drag, snapshot) => (
                             <div
                               ref={drag.innerRef}
@@ -629,6 +649,7 @@ export function CardModal({
                               <ChecklistSection
                                 boardPeople={boardPeople}
                                 checklist={checklist}
+                                readOnly={readOnly}
                                 dragHandleProps={drag.dragHandleProps}
                                 onUpdateTitle={(t) => onUpdateChecklistTitle(checklist.id, t)}
                                 onDelete={() => onDeleteChecklist(checklist.id)}
@@ -663,6 +684,7 @@ export function CardModal({
               </div>
 
               {/* Comment composer */}
+              {!readOnly && (
               <div className="cm-comment-composer">
                 <MentionTextarea
                   className="cm-comment-input"
@@ -692,6 +714,7 @@ export function CardModal({
                   </div>
                 )}
               </div>
+              )}
 
               {/* Feed */}
               <div className="cm-feed">
@@ -738,6 +761,7 @@ export function CardModal({
                                 <div className="cm-comment-bubble desc-markdown">
                                   <CommentMarkdown body={c.body} mentions={c.mentions} />
                                 </div>
+                                {!readOnly && (
                                 <div className="cm-comment-row-actions">
                                   <button
                                     className="cm-link-btn"
@@ -757,6 +781,7 @@ export function CardModal({
                                     Löschen
                                   </button>
                                 </div>
+                                )}
                               </>
                             )}
                           </div>
