@@ -3,13 +3,15 @@ import type { Board, Card } from '../types';
 /*
  * Lesbare Links auf Boards und Karten.
  *
- *   #/b/3f9a1c2e/gottesdienst-planung              Board
- *   #/b/3f9a1c2e/gottesdienst-planung/bericht      Bericht
- *   #/b/3f9a1c2e/gottesdienst-planung/karte/9c0a5d8e   Karte
+ *   #/gottesdienst-planung-3f9a1c2e                   Board
+ *   #/gottesdienst-planung-3f9a1c2e/bericht           Bericht
+ *   #/gottesdienst-planung-3f9a1c2e/karte/9c0a5d8e    Karte
  *
- * Maßgeblich ist nur die Kurz-ID (die ersten 8 Zeichen der UUID). Der Titel
- * steht nur zur Lesbarkeit im Link; ein umbenanntes Board bleibt erreichbar.
- * Alte Links (`#/board/{uuid}`, `/report`, `/card/{uuid}`) gelten weiter.
+ * Maßgeblich ist nur die Kurz-ID am Ende (die ersten 8 Zeichen der UUID).
+ * Der Titel davor steht nur zur Lesbarkeit im Link; ein umbenanntes Board
+ * bleibt erreichbar. Ältere Links gelten weiter:
+ *   #/board/{uuid}[/report | /card/{uuid}]
+ *   #/b/{kurzId}[/{titel}][/bericht | /karte/{kurzId}]
  */
 
 const REPORT = 'bericht';
@@ -29,8 +31,7 @@ export function titleSlug(title: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 40)
     .replace(/-+$/, '');
-  // Nicht mit den Schlüsselwörtern verwechseln lassen.
-  return slug === REPORT || slug === CARD ? `board-${slug}` : slug;
+  return slug;
 }
 
 /** Hash für ein Board, optional mit Bericht oder Karte. */
@@ -39,7 +40,7 @@ export function boardHash(
   opts: { report?: boolean; cardId?: string | null } = {}
 ): string {
   const slug = titleSlug(board.title);
-  let hash = `#/b/${shortId(board.id)}${slug ? `/${slug}` : ''}`;
+  let hash = `#/${slug ? `${slug}-` : ''}${shortId(board.id)}`;
   if (opts.cardId) hash += `/${CARD}/${shortId(opts.cardId)}`;
   else if (opts.report) hash += `/${REPORT}`;
   return hash;
@@ -77,7 +78,7 @@ export function parseHash(hash: string): ParsedHash {
     };
   }
 
-  // Neues Format: #/b/{kurzId}[/{titel}][/bericht | /karte/{kurzId}]
+  // Format aus 0.2.0: #/b/{kurzId}[/{titel}][/bericht | /karte/{kurzId}]
   if (parts[0] === 'b' && parts[1]) {
     const rest = parts.slice(2);
     const cardAt = rest.indexOf(CARD);
@@ -85,6 +86,16 @@ export function parseHash(hash: string): ParsedHash {
       boardRef: parts[1],
       report: rest[rest.length - 1] === REPORT,
       cardRef: cardAt >= 0 && rest[cardAt + 1] ? rest[cardAt + 1] : null,
+    };
+  }
+
+  // Aktuelles Format: #/{titel}-{kurzId}[/bericht | /karte/{kurzId}]
+  const m = parts[0] ? /(?:^|-)([0-9a-f]{8})$/i.exec(parts[0]) : null;
+  if (m) {
+    return {
+      boardRef: m[1],
+      report: parts[1] === REPORT,
+      cardRef: parts[1] === CARD && parts[2] ? parts[2] : null,
     };
   }
 
