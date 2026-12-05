@@ -31,12 +31,6 @@ export function setNotifyByMail(v: boolean): void {
   }
 }
 
-/** Absoluter Link, der Boards mit geöffneter Karte startet. */
-export function cardLink(boardId: string, cardId: string): string {
-  const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}#/board/${encodeURIComponent(boardId)}/card/${encodeURIComponent(cardId)}`;
-}
-
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 

@@ -8,7 +8,14 @@ import './Header.css';
 import { Portal } from './Portal';
 import { useClickOutside } from '../utils/useClickOutside';
 import { useEscape } from '../utils/useEscape';
-import { listWikiCategories, uploadErrorMessage, uploadToWiki, type WikiCategory } from '../utils/wikiFiles';
+import {
+  listWikiCategories,
+  listWikiImages,
+  uploadErrorMessage,
+  uploadToWiki,
+  type WikiCategory,
+  type WikiImage,
+} from '../utils/wikiFiles';
 
 interface HeaderProps {
   currentBoard: Board | null;
@@ -439,14 +446,39 @@ function BackgroundImageField({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Bilder aus der Dateiablage zur Auswahl (erst beim Aufklappen geladen)
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [images, setImages] = useState<WikiImage[] | null>(null);
+  const [imagesError, setImagesError] = useState<string | null>(null);
+  const openPicker = () => {
+    if (pickerOpen) {
+      setPickerOpen(false);
+      return;
+    }
+    if (wikiCategoryId == null) return;
+    setPickerOpen(true);
+    setImages(null);
+    setImagesError(null);
+    listWikiImages(wikiCategoryId)
+      .then(list => setImages(list.filter(img => isValidImageUrl(img.url))))
+      .catch(e => setImagesError(uploadErrorMessage(e)));
+  };
+  const pick = (img: WikiImage) => {
+    setDraft(img.url);
+    onSave(img.url);
+    setPickerOpen(false);
+  };
+
   const upload = async (file: File | undefined) => {
     if (!file || wikiCategoryId == null) return;
     setUploading(true);
     setUploadError(null);
     try {
       const [att] = await uploadToWiki(wikiCategoryId, [file]);
-      const url = att?.imageUrl || att?.url;
-      if (!url || !isValidImageUrl(url)) throw new Error('ChurchTools hat keinen gültigen Bild-Link geliefert.');
+      // `imageUrl` ist bei ChurchTools ein verkleinertes Vorschaubild; als
+      // Hintergrund brauchen wir das Original (`url` = fileUrl).
+      const url = [att?.url, att?.imageUrl].find(u => !!u && isValidImageUrl(u));
+      if (!url) throw new Error('ChurchTools hat keinen gültigen Bild-Link geliefert.');
       setDraft(url);
       onSave(url);
     } catch (e) {
@@ -519,14 +551,50 @@ function BackgroundImageField({
               e.target.value = '';
             }}
           />
-          <button
-            type="button"
-            className="bg-image-upload"
-            disabled={uploading}
-            onClick={() => fileRef.current?.click()}
-          >
-            {uploading ? 'Lädt hoch …' : 'Bild hochladen …'}
-          </button>
+          <div className="bg-image-sources">
+            <button
+              type="button"
+              className="bg-image-upload"
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
+              {uploading ? 'Lädt hoch …' : 'Bild hochladen …'}
+            </button>
+            <button
+              type="button"
+              className={`bg-image-upload ${pickerOpen ? 'active' : ''}`}
+              aria-expanded={pickerOpen}
+              onClick={openPicker}
+            >
+              Aus Dateiablage …
+            </button>
+          </div>
+          {pickerOpen && (
+            <div className="bg-image-picker">
+              {imagesError ? (
+                <span className="bg-image-error">{imagesError}</span>
+              ) : images === null ? (
+                <span className="bg-image-picker-note">Lädt …</span>
+              ) : images.length === 0 ? (
+                <span className="bg-image-picker-note">In der Dateiablage liegen noch keine Bilder.</span>
+              ) : (
+                <div className="bg-image-picker-grid">
+                  {images.map(img => (
+                    <button
+                      key={img.id ?? img.url}
+                      type="button"
+                      className={`bg-image-picker-item ${img.url === value ? 'selected' : ''}`}
+                      title={img.name}
+                      aria-label={img.name}
+                      onClick={() => pick(img)}
+                    >
+                      <img src={img.thumbUrl} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
       {uploadError && <span className="bg-image-error">{uploadError}</span>}

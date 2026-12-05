@@ -14,8 +14,9 @@ import { useDisableZoom } from './utils/useDisableZoom';
 import { useLockPageScroll } from './utils/useLockPageScroll';
 import { useSystemFontScale } from './utils/useSystemFontScale';
 import { useDocumentTitle } from './utils/useDocumentTitle';
-import { cardLink, getNotifyByMail, sendAssignmentMail, sendMentionMail } from './utils/assignMail';
+import { getNotifyByMail, sendAssignmentMail, sendMentionMail } from './utils/assignMail';
 import type { Assignee } from './types';
+import { boardHash, parseHash, resolveBoardId, resolveCardId, urlWithHash } from './utils/boardLinks';
 import './App.css';
 // Zuletzt laden, damit die mobilen Regeln gleich spezifische Desktop-Regeln überschreiben.
 import './mobile.css';
@@ -89,8 +90,8 @@ function App() {
 
   /** When a notification is clicked we may need to programmatically open a card
    *  on a (possibly different) board — BoardView watches this id. */
-  // Link auf eine Karte (`#/board/{id}/card/{cardId}`, z. B. aus einer E-Mail)
-  const [pendingOpenCardId, setPendingOpenCardId] = useState<string | null>(() => parseCardIdFromHash());
+  // Link auf eine Karte (z. B. aus einer E-Mail); volle ID oder Kurz-ID
+  const [pendingCardRef, setPendingOpenCardId] = useState<string | null>(() => parseHash(window.location.hash).cardRef);
 
   // Kurze Rückmeldung unten im Bild (z. B. „E-Mail gesendet“)
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -101,17 +102,18 @@ function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), error ? 7000 : 4000);
   };
 
-  const [currentBoardId, setCurrentBoardIdState] = useState<string | null>(
-    () => parseBoardIdFromHash()
-  );
-  const [showReport, setShowReport] = useState(() => parseReportFromHash());
+  // Board aus dem Link: volle ID oder Kurz-ID, aufgelöst sobald die Boards geladen sind
+  const [boardRef, setCurrentBoardIdState] = useState<string | null>(() => parseHash(window.location.hash).boardRef);
+  const [showReport, setShowReport] = useState(() => parseHash(window.location.hash).report);
+  const currentBoardId = resolveBoardId(boardRef, state.boards);
 
   // Push state changes into the URL hash so reload / back / forward keep the
   // user on the same board (and on the report page).
   const navigate = (id: string | null, report = false) => {
     setCurrentBoardIdState(id);
     setShowReport(!!id && report);
-    const next = id ? `#/board/${id}${report ? '/report' : ''}` : '';
+    const board = id ? state.boards[id] : null;
+    const next = board ? boardHash(board, { report }) : '';
     if (window.location.hash !== next) {
       window.history.pushState(null, '', urlWithHash(next));
     }
@@ -121,10 +123,10 @@ function App() {
   // Listen for hash changes (back/forward, manual edits) and sync state.
   useEffect(() => {
     const handler = () => {
-      setCurrentBoardIdState(parseBoardIdFromHash());
-      setShowReport(parseReportFromHash());
-      const cardId = parseCardIdFromHash();
-      if (cardId) setPendingOpenCardId(cardId);
+      const parsed = parseHash(window.location.hash);
+      setCurrentBoardIdState(parsed.boardRef);
+      setShowReport(parsed.report);
+      if (parsed.cardRef) setPendingOpenCardId(parsed.cardRef);
     };
     window.addEventListener('hashchange', handler);
     window.addEventListener('popstate', handler);
@@ -147,11 +149,28 @@ function App() {
 
   // If the URL points to a board that no longer exists, drop it.
   useEffect(() => {
-    if (loaded && currentBoardId && !state.boards[currentBoardId]) {
+    if (loaded && boardRef && !currentBoardId) {
       setCurrentBoardIdState(null);
       window.history.replaceState(null, '', urlWithHash(''));
     }
-  }, [loaded, currentBoardId, state.boards]);
+  }, [loaded, boardRef, currentBoardId]);
+
+  const currentBoardCardIds = currentBoard
+    ? new Set(currentBoard.listOrder.flatMap(lid => state.lists[lid]?.cardIds ?? []))
+    : undefined;
+  const pendingOpenCardId = pendingCardRef ? resolveCardId(pendingCardRef, state.cards, currentBoardCardIds) : null;
+
+  // Karte aus dem Link gibt es nicht (mehr): nicht darauf warten
+  const cardPending = !!pendingCardRef && (!loaded || !!pendingOpenCardId);
+
+  // Adresse auf die lesbare Form bringen (alte Links, umbenannte Boards).
+  // Solange eine Karte aus dem Link noch geöffnet werden soll, bleibt sie stehen.
+  const canonicalHash = currentBoard && !cardPending ? boardHash(currentBoard, { report: showReport }) : null;
+  useEffect(() => {
+    if (canonicalHash && window.location.hash !== canonicalHash) {
+      window.history.replaceState(null, '', urlWithHash(canonicalHash));
+    }
+  }, [canonicalHash]);
 
   // App genau bis zum Fensterrand, damit die ChurchTools-Seite nicht scrollt
   const appRef = useRef<HTMLDivElement>(null);
@@ -188,7 +207,7 @@ function App() {
       cardTitle: card.title,
       dueDate: card.dueDate,
       itemText,
-      link: cardLink(board.id, cardId),
+      link: urlWithHash(boardHash(board, { cardId })),
     })
       .then(() => showToast(`E-Mail an ${name} gesendet.`))
       .catch(e => {
@@ -215,7 +234,7 @@ function App() {
           boardTitle: board.title,
           cardTitle: card.title,
           comment: body,
-          link: cardLink(board.id, cardId),
+          link: urlWithHash(boardHash(board, { cardId })),
         })
       )
     ).then(results => {
@@ -338,8 +357,8 @@ function App() {
           onCardOpened={() => {
             setPendingOpenCardId(null);
             // Karten-Link aus der Adresse nehmen, sonst öffnet ein Neuladen die Karte erneut
-            if (parseCardIdFromHash()) {
-              window.history.replaceState(null, '', urlWithHash(`#/board/${currentBoard.id}`));
+            if (parseHash(window.location.hash).cardRef) {
+              window.history.replaceState(null, '', urlWithHash(boardHash(currentBoard)));
             }
           }}
         />
@@ -370,33 +389,6 @@ function App() {
       )}
     </div>
   );
-}
-
-/**
- * Vollständige URL der aktuellen Seite mit neuem Hash.
- * ChurchTools setzt `<base href="https://…/">`; ein relativer Link wie
- * `#/board/…` würde dagegen aufgelöst und den Pfad `/ccm/boards/` verlieren.
- */
-function urlWithHash(hash: string): string {
-  const { origin, pathname, search } = window.location;
-  return `${origin}${pathname}${search}${hash}`;
-}
-
-/** Berichtsseite aktiv? (`#/board/{id}/report`) */
-function parseReportFromHash(): boolean {
-  return /^#\/board\/[^/?#]+\/report/.test(window.location.hash);
-}
-
-/** Karte aus dem Link (`#/board/{id}/card/{cardId}`). */
-function parseCardIdFromHash(): string | null {
-  const match = window.location.hash.match(/^#\/board\/[^/?#]+\/card\/([^/?#]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-/** Read the active board id from the URL hash (`#/board/{id}`). */
-function parseBoardIdFromHash(): string | null {
-  const match = window.location.hash.match(/^#\/board\/([^/?#]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
 }
 
 export default App;

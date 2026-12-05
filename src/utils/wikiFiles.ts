@@ -154,6 +154,38 @@ export async function uploadToWiki(
   });
 }
 
+export interface WikiImage {
+  id: number | null;
+  name: string;
+  /** Original in voller Größe. */
+  url: string;
+  /** Verkleinertes Vorschaubild (fällt auf das Original zurück). */
+  thumbUrl: string;
+}
+
+/**
+ * Bilder in der Dateiablage der Kategorie, neueste zuerst. Fehlt die Seite
+ * „Dateiablage“ noch, gibt es eine leere Liste (die Seite wird hier nicht angelegt).
+ */
+export async function listWikiImages(categoryId: number): Promise<WikiImage[]> {
+  if (!isCtReady()) return [];
+  const pagePath = `/wiki/categories/${categoryId}/pages/${encodeURIComponent(STORAGE_PAGE_TITLE)}`;
+  let guid: string;
+  try {
+    const page = await churchtoolsClient.get<CtWikiPage>(pagePath);
+    if (!page?.guid) return [];
+    guid = page.guid;
+  } catch (e) {
+    if ((e as { response?: { status?: number } })?.response?.status === 404) return [];
+    throw e;
+  }
+  const files = await churchtoolsClient.get<CtFile[]>(`/files/wiki_${categoryId}/${encodeURIComponent(guid)}`);
+  return (files ?? [])
+    .filter(f => f.fileUrl && (IMAGE_EXT.test(f.name) || f.type?.startsWith('image/')))
+    .sort((a, b) => (b.id ?? 0) - (a.id ?? 0))
+    .map(f => ({ id: f.id, name: f.name, url: f.fileUrl, thumbUrl: f.imageUrl || f.fileUrl }));
+}
+
 /** Löscht eine hochgeladene Datei aus dem Wiki. Fehler werden nur geloggt. */
 export async function deleteWikiFile(fileId: number | null): Promise<void> {
   if (!fileId || !isCtReady()) return;
