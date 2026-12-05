@@ -39,7 +39,7 @@ Der Schalter sitzt in der Personenauswahl und gilt pro Browser.
 ## Setup
 
 ```bash
-cp .env-example .env
+cp .env.example .env
 # .env editieren: VITE_BASE_URL, VITE_USERNAME, VITE_PASSWORD anpassen
 npm install
 npm run dev
