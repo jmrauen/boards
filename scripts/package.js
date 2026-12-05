@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,8 @@ if (!existsSync(releasesDir)) mkdirSync(releasesDir);
 
 const zipName = `${name}-v${version}-${hash}.zip`;
 const zipPath = resolve(releasesDir, zipName);
+// zip ergänzt ein vorhandenes Archiv, statt es zu ersetzen: vorher löschen.
+rmSync(zipPath, { force: true });
 
 // Use system zip — exclude .map and .DS_Store, store contents of dist directly.
 execSync(

@@ -128,6 +128,9 @@ export interface Board {
   completedListId?: string | null;
   /** Wiki-Kategorie, in deren Seite „Dateiablage“ Uploads landen. */
   wikiCategoryId?: number | null;
+  /** ChurchTools-Gruppe, der das Board zugeordnet ist (optional). */
+  groupId?: number | null;
+  groupName?: string | null;
   /** Erstes Bild-Anhang als Vorschau auf der Karte zeigen (Standard: an). */
   showCardCovers?: boolean;
 }

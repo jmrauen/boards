@@ -11,6 +11,7 @@ import './CardModal.css';
 const loadCardModal = () => import('./CardModal');
 const CardModal = lazy(() => loadCardModal().then(m => ({ default: m.CardModal })));
 import { QuickEditCard } from './QuickEditCard';
+import type { MoveTarget } from './MoveCardDialog';
 import { isFutureDue } from '../utils/useCardFilter';
 import { today } from '../utils/dates';
 import { boardAssignees } from '../utils/persons';
@@ -57,6 +58,9 @@ interface BoardViewProps {
   ) => void;
   onMoveCard: (srcList: string, destList: string, srcIdx: number, destIdx: number) => void;
   onMoveCardToList: (srcListId: string, destListId: string, cardId: string) => void;
+  /** Andere Boards als Ziel für „In anderes Board …“. */
+  moveTargets?: MoveTarget[];
+  onMoveCardToBoard?: (cardId: string, boardId: string, listId: string) => void;
   onMoveList: (boardId: string, srcIdx: number, destIdx: number) => void;
   onAddCardComment: (cardId: string, body: string, mentions?: Assignee[]) => void;
   onUpdateCardComment: (cardId: string, commentId: string, body: string) => void;
@@ -97,6 +101,8 @@ export function BoardView({
   onSetChecklistItemAssignee,
   onMoveCard,
   onMoveCardToList,
+  moveTargets = [],
+  onMoveCardToBoard,
   onMoveList,
   onAddCardComment,
   onUpdateCardComment,
@@ -326,6 +332,15 @@ export function BoardView({
             onMoveCardToList(srcListId, destListId, selectedCard.id);
             setSelectedCardInfo({ cardId: selectedCard.id, listId: destListId });
           }}
+          moveTargets={moveTargets}
+          onMoveToBoard={
+            onMoveCardToBoard
+              ? (boardId, destListId) => {
+                  setSelectedCardInfo(null);
+                  onMoveCardToBoard(selectedCard.id, boardId, destListId);
+                }
+              : undefined
+          }
           boardLabels={board.labels ?? []}
           wikiCategoryId={board.wikiCategoryId ?? null}
           boardPeople={boardPeople}

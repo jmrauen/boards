@@ -16,21 +16,43 @@ export interface BoardsPermissions {
   'delete custom category'?: number[];
 }
 
-/** Rechte des angemeldeten Users; null, wenn sie sich nicht lesen lassen. */
-export async function loadBoardsPermissions(): Promise<BoardsPermissions | null> {
+type GlobalPermissions = Record<string, Record<string, unknown> | undefined>;
+
+/** Alle globalen Rechte des angemeldeten Users; null bei Fehler. */
+async function loadGlobalPermissions(): Promise<GlobalPermissions | null> {
   if (!isCtReady()) return null;
   try {
     const raw = await churchtoolsClient.get<unknown>('/permissions/global');
     const data =
-      raw && typeof raw === 'object' && 'data' in raw && !(KEY in raw)
+      raw && typeof raw === 'object' && 'data' in raw && !('churchcore' in raw)
         ? (raw as { data: unknown }).data
         : raw;
-    const perms = (data as Record<string, unknown> | null)?.[KEY];
-    return perms && typeof perms === 'object' ? (perms as BoardsPermissions) : null;
+    return data && typeof data === 'object' ? (data as GlobalPermissions) : null;
   } catch (e) {
     console.warn('[boards] Rechte konnten nicht gelesen werden', e);
     return null;
   }
+}
+
+/** Rechte des angemeldeten Users; null, wenn sie sich nicht lesen lassen. */
+export async function loadBoardsPermissions(): Promise<BoardsPermissions | null> {
+  const perms = (await loadGlobalPermissions())?.[KEY];
+  return perms && typeof perms === 'object' ? (perms as BoardsPermissions) : null;
+}
+
+export interface AdminAbilities {
+  /** Rechte an Gruppen vergeben („Personen administrieren“). */
+  canAssignPermissions: boolean;
+  /** Neue Wiki-Kategorien anlegen („Stammdaten bearbeiten“ im Wiki). */
+  canCreateWikiCategory: boolean;
+}
+
+export async function loadAdminAbilities(): Promise<AdminAbilities> {
+  const perms = await loadGlobalPermissions();
+  return {
+    canAssignPermissions: perms?.churchcore?.['administer persons'] === true,
+    canCreateWikiCategory: perms?.churchwiki?.['edit masterdata'] === true,
+  };
 }
 
 /** Kategorie in der Liste? `-1` steht in ChurchTools für „alle“. */

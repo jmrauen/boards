@@ -40,6 +40,11 @@ interface CtFile {
 
 let categoriesPromise: Promise<WikiCategory[]> | null = null;
 
+/** Nach dem Anlegen einer Kategorie die Liste neu laden lassen. */
+export function forgetWikiCategories(): void {
+  categoriesPromise = null;
+}
+
 /** Alle Wiki-Kategorien, die der aktuelle User sehen darf. */
 export function listWikiCategories(): Promise<WikiCategory[]> {
   if (!isCtReady()) return Promise.resolve([]);

@@ -81,3 +81,41 @@
 .confirm-danger-btn:hover {
   background: #c53030;
 }
+
+/* Karte in anderes Board verschieben */
+.move-card-name {
+  margin: 0 0 12px;
+  color: #172b4d;
+  font-weight: 600;
+}
+
+.move-card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #44546f;
+}
+
+.move-card-field select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #8590a2;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #172b4d;
+  background: white;
+}
+
+.move-card-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #626f86;
+}
+
+.confirm-primary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

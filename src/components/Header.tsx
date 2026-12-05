@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, Board, List, Notification } from '../types';
 import { BoardMembers } from './BoardMembers';
 import { isValidImageUrl, isValidPosition } from '../utils/background';
-import { BOARD_BACKGROUNDS } from '../types';
 import { NotificationBell } from './NotificationBell';
 import './Header.css';
-import { Portal } from './Portal';
+import { CreateBoardDialog, type NewBoardOptions } from './CreateBoardDialog';
+import { BOARD_BACKGROUNDS } from '../types';
 import { useClickOutside } from '../utils/useClickOutside';
 import { useEscape } from '../utils/useEscape';
 import {
@@ -26,7 +26,7 @@ interface HeaderProps {
   state: AppState;
   onSelectBoard: (id: string) => void;
   onGoHome: () => void;
-  onCreateBoard: (title: string, bg: string) => string;
+  onCreateBoard: (options: NewBoardOptions) => string;
   /** Darf der User Boards anlegen? */
   canCreateBoard?: boolean;
   onUpdateBoard: (id: string, updates: Partial<Board>) => void;
@@ -76,8 +76,6 @@ export function Header({
   useEscape(() => setShowBoardMenu(false), showBoardMenu);
   useEscape(() => setShowBoardSettings(false), showBoardSettings);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newBg, setNewBg] = useState(BOARD_BACKGROUNDS[0]);
   const [editingBoardTitle, setEditingBoardTitle] = useState(false);
   const [boardTitleDraft, setBoardTitleDraft] = useState('');
 
@@ -101,18 +99,6 @@ export function Header({
     setEditingBoardTitle(false);
   };
 
-  const titleTrimmed = newTitle.trim();
-  const isDuplicateTitle = Object.values(boards).some(
-    b => b.title.toLowerCase() === titleTrimmed.toLowerCase()
-  );
-
-  const handleCreate = () => {
-    if (!titleTrimmed || isDuplicateTitle) return;
-    const id = onCreateBoard(titleTrimmed, newBg);
-    setNewTitle('');
-    setShowCreateModal(false);
-    if (id) onSelectBoard(id);
-  };
 
   return (
     <header className={`header ${currentBoard ? 'header-glass' : ''}`}>
@@ -346,53 +332,15 @@ export function Header({
       </div>
 
       {showCreateModal && canCreateBoard && (
-        <Portal>
-          <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-            <div className="modal create-board-modal" onClick={e => e.stopPropagation()}>
-              <div className="modal-header">
-                <h3>Board erstellen</h3>
-                <button className="close-btn" onClick={() => setShowCreateModal(false)}>✕</button>
-              </div>
-              <div className="board-preview" style={{ backgroundColor: newBg }}>
-                <span>{newTitle || 'Board-Titel'}</span>
-              </div>
-              <div className="form-group">
-                <label>Hintergrund</label>
-                <div className="bg-picker">
-                  {BOARD_BACKGROUNDS.map(bg => (
-                    <button
-                      key={bg}
-                      className={`bg-option ${bg === newBg ? 'selected' : ''}`}
-                      style={{ backgroundColor: bg }}
-                      onClick={() => setNewBg(bg)}
-                    />
-                  ))}
-                </div>
-              </div>
-              <div className="form-group">
-                <label>Board-Titel *</label>
-                <input
-                  autoFocus
-                  value={newTitle}
-                  onChange={e => setNewTitle(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleCreate()}
-                  placeholder="Board-Titel eingeben"
-                  className={isDuplicateTitle ? 'input-error' : ''}
-                />
-                {isDuplicateTitle && (
-                  <p className="input-error-msg">Ein Board mit diesem Namen existiert bereits.</p>
-                )}
-              </div>
-              <button
-                className="btn-primary"
-                disabled={!titleTrimmed || isDuplicateTitle}
-                onClick={handleCreate}
-              >
-                Erstellen
-              </button>
-            </div>
-          </div>
-        </Portal>
+        <CreateBoardDialog
+          boards={boards}
+          onClose={() => setShowCreateModal(false)}
+          onCreate={options => {
+            const id = onCreateBoard(options);
+            setShowCreateModal(false);
+            if (id) onSelectBoard(id);
+          }}
+        />
       )}
     </header>
   );

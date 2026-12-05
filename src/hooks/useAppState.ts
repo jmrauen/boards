@@ -518,6 +518,72 @@ export function useAppState() {
     [appendActivity]
   );
 
+  /**
+   * Karte in eine Liste eines anderen Boards verschieben (oben einsortiert).
+   * Labels gibt es pro Board: passende (gleicher Name und Farbe) werden
+   * übernommen, fehlende im Ziel-Board angelegt.
+   */
+  const moveCardToBoard = useCallback(
+    (cardId: string, destBoardId: string, destListId: string) => {
+      const before = stateRef.current;
+      const card = before.cards[cardId];
+      const destBoard = before.boards[destBoardId];
+      const destList = before.lists[destListId];
+      const sourceBoard = Object.values(before.boards).find(b =>
+        b.listOrder.some(lid => before.lists[lid]?.cardIds.includes(cardId))
+      );
+      if (!card || !destBoard || !destList || !sourceBoard || sourceBoard.id === destBoardId) return;
+      if (!destBoard.listOrder.includes(destListId)) return;
+
+      setState(s => {
+        const c = s.cards[cardId];
+        const target = s.boards[destBoardId];
+        const src = s.boards[sourceBoard.id];
+        if (!c || !target || !src) return s;
+
+        // Labels ins Ziel-Board übertragen
+        const destLabels = [...(target.labels ?? [])];
+        const labelIds: string[] = [];
+        for (const id of c.labelIds) {
+          const label = (src.labels ?? []).find(l => l.id === id);
+          if (!label) continue;
+          const match = destLabels.find(
+            l => l.name.trim().toLowerCase() === label.name.trim().toLowerCase() && l.color === label.color
+          );
+          if (match) {
+            labelIds.push(match.id);
+          } else {
+            const copy = { id: uuid(), name: label.name, color: label.color };
+            destLabels.push(copy);
+            labelIds.push(copy.id);
+          }
+        }
+
+        const lists = { ...s.lists };
+        for (const lid of src.listOrder) {
+          const l = lists[lid];
+          if (l?.cardIds.includes(cardId)) lists[lid] = { ...l, cardIds: l.cardIds.filter(id => id !== cardId) };
+        }
+        const dest = lists[destListId];
+        if (!dest) return s;
+        lists[destListId] = { ...dest, cardIds: [cardId, ...dest.cardIds.filter(id => id !== cardId)] };
+
+        return {
+          ...s,
+          lists,
+          boards: { ...s.boards, [destBoardId]: { ...target, labels: destLabels } },
+          cards: { ...s.cards, [cardId]: { ...c, labelIds } },
+        };
+      });
+      appendActivity(
+        cardId,
+        'moved',
+        `hat diese Karte von „${sourceBoard.title}“ nach „${destBoard.title}“ (${destList.title}) verschoben`
+      );
+    },
+    [appendActivity]
+  );
+
   const addCardComment = useCallback((cardId: string, body: string, mentions: Assignee[] = []) => {
     const trimmed = body.trim();
     if (!trimmed) return;
@@ -1072,6 +1138,7 @@ export function useAppState() {
     updateCard,
     archiveCard,
     moveCardToList,
+    moveCardToBoard,
     addCardComment,
     updateCardComment,
     deleteCardComment,

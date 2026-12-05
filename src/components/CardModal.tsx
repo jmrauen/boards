@@ -18,6 +18,7 @@ import { AttachmentsSection } from './AttachmentsSection';
 import { MentionTextarea } from './MentionTextarea';
 import { mentionsIn } from '../utils/mentions';
 import { CommentMarkdown } from './CommentMarkdown';
+import { MoveCardDialog, type MoveTarget } from './MoveCardDialog';
 
 interface CardModalProps {
   card: Card;
@@ -38,6 +39,9 @@ interface CardModalProps {
   onClose: () => void;
   onUpdate: (updates: Partial<Card>) => void;
   onMoveToList: (destListId: string) => void;
+  /** Andere Boards, in die die Karte verschoben werden darf. */
+  moveTargets?: MoveTarget[];
+  onMoveToBoard?: (boardId: string, listId: string) => void;
   /** `mentions`: per @ erwähnte Personen, deren Erwähnung im Text steht. */
   onAddComment: (body: string, mentions: Assignee[]) => void;
   onUpdateComment: (commentId: string, body: string) => void;
@@ -84,6 +88,8 @@ export function CardModal({
   onClose,
   onUpdate,
   onMoveToList,
+  moveTargets = [],
+  onMoveToBoard,
   onAddComment,
   onUpdateComment,
   onDeleteComment,
@@ -113,6 +119,7 @@ export function CardModal({
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showListMenu, setShowListMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showMoveBoard, setShowMoveBoard] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
   const [commentMentions, setCommentMentions] = useState<Assignee[]>([]);
   const [editingComment, setEditingComment] = useState<string | null>(null);
@@ -282,6 +289,17 @@ export function CardModal({
                 </button>
                 {showMoreMenu && (
                   <div className="cm-menu cm-menu-right">
+                    {onMoveToBoard && moveTargets.length > 0 && (
+                      <button
+                        className="cm-menu-item"
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          setShowMoveBoard(true);
+                        }}
+                      >
+                        ↪ In anderes Board …
+                      </button>
+                    )}
                     <button
                       className="cm-menu-item danger"
                       onClick={() => {
@@ -807,6 +825,18 @@ export function CardModal({
               </div>
             </aside>
           </div>
+
+          {showMoveBoard && onMoveToBoard && (
+            <MoveCardDialog
+              cardTitle={card.title}
+              targets={moveTargets}
+              onCancel={() => setShowMoveBoard(false)}
+              onMove={(boardId, destListId) => {
+                setShowMoveBoard(false);
+                onMoveToBoard(boardId, destListId);
+              }}
+            />
+          )}
 
           {showArchiveConfirm && (
             <ConfirmDialog

@@ -9,12 +9,16 @@ import { initChurchTools, type CtUser } from './utils/ct';
 import { boardBackgroundStyle } from './utils/background';
 import {
   boardCategoryId,
+  ensureBoardCategory,
   isCategoryCreatedHere,
   isModuleMissing,
   setReadOnlyBoards,
   subscribeSaveError,
 } from './utils/kvStore';
 import { canEditBoardData, loadBoardsPermissions, type BoardsPermissions } from './utils/permissions';
+import { createWikiCategory, ctErrorMessage, grantGroupAccess } from './utils/ctAdmin';
+import { forgetWikiCategories } from './utils/wikiFiles';
+import type { NewBoardOptions } from './components/CreateBoardDialog';
 import { useFitToViewport } from './utils/useFitToViewport';
 import { useHideFutureDue, isFutureDue } from './utils/useCardFilter';
 import { useDisableZoom } from './utils/useDisableZoom';
@@ -61,6 +65,7 @@ function App() {
     updateCard,
     archiveCard,
     moveCardToList,
+    moveCardToBoard,
     addCardComment,
     updateCardComment,
     deleteCardComment,
@@ -181,12 +186,58 @@ function App() {
   const currentReadOnly = !!currentBoard && readOnlyBoardIds.has(currentBoard.id);
   /** Boards anlegen = Kategorie anlegen. Ohne lesbare Rechte: erlaubt wie bisher. */
   const canCreateBoard = !permissions || permissions['create custom category'] === true;
-  const guardedCreateBoard = (title: string, bg: string): string => {
+  const guardedCreateBoard = (options: NewBoardOptions): string => {
     if (!canCreateBoard) {
       showToast('Du hast keine Berechtigung, Boards anzulegen.', true);
       return '';
     }
-    return createBoard(title, bg);
+    const id = createBoard(options.title, options.background);
+    updateBoard(id, {
+      groupId: options.group?.id ?? null,
+      groupName: options.group?.name ?? null,
+      wikiCategoryId: options.wiki.mode === 'existing' ? options.wiki.id : null,
+    });
+    if (options.wiki.mode === 'new' || options.groupAccess) void setUpBoardInChurchTools(id, options);
+    return id;
+  };
+
+  /** Neue Wiki-Kategorie anlegen und Rechte der Gruppe setzen (läuft im Hintergrund). */
+  const setUpBoardInChurchTools = async (boardId: string, options: NewBoardOptions) => {
+    const done: string[] = [];
+    let wikiCategoryId = options.wiki.mode === 'existing' ? options.wiki.id : null;
+    if (options.wiki.mode === 'new') {
+      try {
+        const wiki = await createWikiCategory(options.wiki.name);
+        wikiCategoryId = wiki.id;
+        forgetWikiCategories();
+        updateBoard(boardId, { wikiCategoryId: wiki.id });
+        done.push(`Wiki-Kategorie „${wiki.name}“ angelegt`);
+      } catch (e) {
+        showToast(`Wiki-Kategorie konnte nicht angelegt werden: ${ctErrorMessage(e)}`, true);
+        return;
+      }
+    }
+    if (options.groupAccess && options.group) {
+      try {
+        const boardCategory = await ensureBoardCategory({ id: boardId, title: options.title });
+        const roles = await grantGroupAccess({
+          groupId: options.group.id,
+          boardCategoryId: boardCategory,
+          wikiCategoryId,
+          level: options.groupAccess,
+          boardTitle: options.title,
+        });
+        done.push(
+          `Rechte für „${options.group.name}“ gesetzt (${roles} ${roles === 1 ? 'Rolle' : 'Rollen'}, ` +
+            `${options.groupAccess === 'edit' ? 'bearbeiten' : 'nur ansehen'})`
+        );
+      } catch (e) {
+        const before = done.length ? `${done.join(', ')}. ` : '';
+        showToast(`${before}Rechte konnten nicht gesetzt werden: ${ctErrorMessage(e)}`, true);
+        return;
+      }
+    }
+    if (done.length) showToast(`${done.join(', ')}.`);
   };
 
   /** Änderung an einem Nur-Lese-Board abfangen (z. B. aus „Meine Aufgaben“). */
@@ -195,6 +246,19 @@ function App() {
     showToast('Dieses Board kannst du nur ansehen, nicht ändern.', true);
     return true;
   };
+  /** Boards, in die Karten des aktuellen Boards verschoben werden dürfen. */
+  const moveTargets = Object.values(state.boards)
+    .filter(b => b.id !== currentBoard?.id && !readOnlyBoardIds.has(b.id))
+    .map(b => ({
+      id: b.id,
+      title: b.title,
+      lists: b.listOrder
+        .map(lid => state.lists[lid])
+        .filter(l => l && !l.archived)
+        .map(l => ({ id: l.id, title: l.title })),
+    }))
+    .filter(b => b.lists.length > 0)
+    .sort((a, b) => a.title.localeCompare(b.title, 'de'));
   const boardOfCard = (cardId: string) =>
     Object.values(state.boards).find(b =>
       b.listOrder.some(lid => state.lists[lid]?.cardIds.includes(cardId))
@@ -424,6 +488,13 @@ function App() {
           onSetChecklistItemAssignee={handleSetChecklistItemAssignee}
           onMoveCard={moveCard}
           onMoveCardToList={moveCardToList}
+          moveTargets={currentReadOnly ? [] : moveTargets}
+          onMoveCardToBoard={(cardId, boardId, listId) => {
+            if (currentReadOnly || blockReadOnly(boardId)) return;
+            moveCardToBoard(cardId, boardId, listId);
+            const target = state.boards[boardId];
+            if (target) showToast(`Karte nach „${target.title}“ verschoben.`);
+          }}
           onMoveList={moveList}
           onAddCardComment={handleAddComment}
           onUpdateCardComment={updateCardComment}

@@ -106,6 +106,8 @@ function migrate(state: AppState): AppState {
       backgroundPosition: b.backgroundPosition ?? null,
       completedListId: b.completedListId ?? null,
       wikiCategoryId: b.wikiCategoryId ?? null,
+      groupId: b.groupId ?? null,
+      groupName: b.groupName ?? null,
       showCardCovers: b.showCardCovers ?? true,
     };
   }

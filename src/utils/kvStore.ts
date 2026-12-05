@@ -289,6 +289,8 @@ function normalizeBoard(b: Partial<Board> & { id: string; title: string }): Boar
     backgroundPosition: b.backgroundPosition ?? null,
     completedListId: b.completedListId ?? null,
     wikiCategoryId: b.wikiCategoryId ?? null,
+    groupId: b.groupId ?? null,
+    groupName: b.groupName ?? null,
     showCardCovers: b.showCardCovers ?? true,
   };
 }
@@ -571,6 +573,40 @@ async function doSaveRemote(state: AppState): Promise<void> {
   setSaveError(errors.length ? errors.join(' ') : null);
 }
 
+/** Kategorie eines Boards anlegen, falls es sie noch nicht gibt. */
+async function ensureRemote(moduleId: number, board: Pick<Board, 'id' | 'title'>): Promise<RemoteBoard> {
+  const known = remoteBoards.get(board.id);
+  if (known) return known;
+  const categoryId = await createCategory(
+    moduleId,
+    boardCategoryDisplayName(board.title),
+    boardCategoryShorty(board.id)
+  );
+  if (!categoryId) throw new Error('Kategorie konnte nicht angelegt werden');
+  // Während des Wartens kann ein paralleler Aufruf den Eintrag schon angelegt haben.
+  const again = remoteBoards.get(board.id);
+  if (again) return again;
+  const remote: RemoteBoard = {
+    categoryId,
+    title: board.title,
+    metaValueId: null,
+    metaJson: null,
+    cardValueIds: new Map(),
+    cardJson: new Map(),
+    seenMetaJson: null,
+    seenCardJson: new Map(),
+  };
+  remoteBoards.set(board.id, remote);
+  return remote;
+}
+
+/** ChurchTools-Kategorie eines neuen Boards sofort anlegen und ihre ID liefern. */
+export async function ensureBoardCategory(board: Pick<Board, 'id' | 'title'>): Promise<number> {
+  const moduleId = await getModule();
+  if (!moduleId) throw new Error('Die Extension „boards“ ist in ChurchTools nicht registriert.');
+  return (await ensureRemote(moduleId, board)).categoryId;
+}
+
 async function saveBoard(
   moduleId: number,
   state: AppState,
@@ -580,26 +616,7 @@ async function saveBoard(
   const lists = pickListsForBoard(state, board);
   const cards = pickCardsForLists(state, lists);
 
-  let remote = remoteBoards.get(board.id);
-  if (!remote) {
-    const categoryId = await createCategory(
-      moduleId,
-      boardCategoryDisplayName(board.title),
-      boardCategoryShorty(board.id)
-    );
-    if (!categoryId) throw new Error('Kategorie konnte nicht angelegt werden');
-    remote = {
-      categoryId,
-      title: board.title,
-      metaValueId: null,
-      metaJson: null,
-      cardValueIds: new Map(),
-      cardJson: new Map(),
-      seenMetaJson: null,
-      seenCardJson: new Map(),
-    };
-    remoteBoards.set(board.id, remote);
-  }
+  const remote = await ensureRemote(moduleId, board);
 
   if (board.title !== remote.title) {
     try {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Board } from '../types';
-import { BOARD_BACKGROUNDS } from '../types';
+import { CreateBoardDialog, type NewBoardOptions } from './CreateBoardDialog';
 import './BoardList.css';
 import { Portal } from './Portal';
 import { boardBackgroundStyle } from '../utils/background';
@@ -9,7 +9,7 @@ import { boardBackgroundStyle } from '../utils/background';
 interface BoardListProps {
   boards: Record<string, Board>;
   onSelectBoard: (id: string) => void;
-  onCreateBoard: (title: string, bg: string) => string;
+  onCreateBoard: (options: NewBoardOptions) => string;
   /** Darf der User Boards anlegen? */
   canCreateBoard?: boolean;
   onDeleteBoard: (id: string) => void;
@@ -21,26 +21,12 @@ interface BoardListProps {
 
 export function BoardList({ boards, onSelectBoard, onCreateBoard, canCreateBoard = true, onDeleteBoard, readOnlyBoardIds, aside }: BoardListProps) {
   const [showCreate, setShowCreate] = useState(false);
-  const [title, setTitle] = useState('');
-  const [bg, setBg] = useState(BOARD_BACKGROUNDS[0]);
   const [boardPendingDelete, setBoardPendingDelete] = useState<Board | null>(null);
 
   // Markierte Boards zuerst, sonst in der bisherigen Reihenfolge
   const boardArray = Object.values(boards);
   const sorted = [...boardArray.filter(b => b.starred), ...boardArray.filter(b => !b.starred)];
 
-  const titleTrimmed = title.trim();
-  const isDuplicateTitle = Object.values(boards).some(
-    b => b.title.toLowerCase() === titleTrimmed.toLowerCase()
-  );
-
-  const handleCreate = () => {
-    if (!titleTrimmed || isDuplicateTitle) return;
-    const id = onCreateBoard(titleTrimmed, bg);
-    setTitle('');
-    setShowCreate(false);
-    if (id) onSelectBoard(id);
-  };
 
   return (
     <div className="board-list-page">
@@ -70,55 +56,15 @@ export function BoardList({ boards, onSelectBoard, onCreateBoard, canCreateBoard
         </section>
 
         {showCreate && canCreateBoard && (
-          <Portal>
-            <div className="modal-overlay" onClick={() => setShowCreate(false)}>
-              <div className="modal" onClick={e => e.stopPropagation()}>
-                <div className="modal-header">
-                  <h3>Board erstellen</h3>
-                  <button className="close-btn" onClick={() => setShowCreate(false)}>✕</button>
-                </div>
-                <div className="board-preview" style={{ backgroundColor: bg }}>
-                  <span>{title || 'Board-Titel'}</span>
-                </div>
-                <div className="form-group">
-                  <label>Hintergrund</label>
-                  <div className="bg-picker">
-                    {BOARD_BACKGROUNDS.map(c => (
-                      <button
-                        key={c}
-                        className={`bg-option ${c === bg ? 'selected' : ''}`}
-                        style={{ backgroundColor: c }}
-                        onClick={() => setBg(c)}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <div className="form-group">
-                  <label>Board-Titel *</label>
-                  <input
-                    autoFocus
-                    value={title}
-                    onChange={e => setTitle(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && handleCreate()}
-                    placeholder="Board-Titel eingeben"
-                    className={isDuplicateTitle ? 'input-error' : ''}
-                  />
-                  {isDuplicateTitle && (
-                    <p className="input-error-msg">
-                      Ein Board mit diesem Namen existiert bereits.
-                    </p>
-                  )}
-                </div>
-                <button
-                  className="btn-primary"
-                  disabled={!titleTrimmed || isDuplicateTitle}
-                  onClick={handleCreate}
-                >
-                  Erstellen
-                </button>
-              </div>
-            </div>
-          </Portal>
+          <CreateBoardDialog
+            boards={boards}
+            onClose={() => setShowCreate(false)}
+            onCreate={options => {
+              const id = onCreateBoard(options);
+              setShowCreate(false);
+              if (id) onSelectBoard(id);
+            }}
+          />
         )}
 
         {boardPendingDelete && (
