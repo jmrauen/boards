@@ -151,3 +151,86 @@
 .list-title.readonly {
   cursor: default;
 }
+
+/* Hilfetext einer Liste */
+.list-help-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #8590a2;
+  border-radius: 50%;
+  background: none;
+  color: #626f86;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.list-help-btn:hover,
+.list-help-btn.active {
+  border-color: #0c66e4;
+  color: #0c66e4;
+  background: #e9f2ff;
+}
+
+.list-help {
+  margin: 6px 8px 2px;
+  padding: 8px 10px;
+  border-left: 3px solid #579dff;
+  border-radius: 4px;
+  background: #e9f2ff;
+  color: #172b4d;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.list-help a {
+  color: #0c66e4;
+}
+
+.list-help.editing {
+  white-space: normal;
+  border-left-color: #0c66e4;
+}
+
+.list-help textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #8590a2;
+  border-radius: 4px;
+  font: inherit;
+  resize: vertical;
+}
+
+.list-help-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.list-help-count {
+  font-size: 11px;
+  color: #626f86;
+}
+
+.list-help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.list-help-actions button {
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.list-help-remove {
+  color: #ae2e24;
+}

@@ -252,6 +252,7 @@ export function BoardView({
                   showCardCovers={board.showCardCovers !== false}
                   readOnly={readOnly}
                   onUpdateTitle={(title) => onUpdateList(list.id, { title })}
+                  onUpdateHelpText={(helpText) => onUpdateList(list.id, { helpText })}
                   onArchive={() => onArchiveList(board.id, list.id)}
                   onCreateCard={(title, beforeCardId) => onCreateCard(list.id, title, beforeCardId)}
                   onQuickEditCard={(card, rect) => setQuickEdit({ cardId: card.id, listId: list.id, rect })}

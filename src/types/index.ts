@@ -109,6 +109,8 @@ export interface List {
   title: string;
   cardIds: string[];
   archived: boolean;
+  /** Hilfetext: was in diese Liste gehört (optional, kurz). */
+  helpText?: string;
 }
 
 export interface Board {

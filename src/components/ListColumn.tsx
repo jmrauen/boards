@@ -4,6 +4,8 @@ import type { List, Card, Label } from '../types';
 import { CardItem } from './CardItem';
 import { useClickOutside } from '../utils/useClickOutside';
 import { useEscape } from '../utils/useEscape';
+import { ListHelpPanel } from './ListHelp';
+import { useHelpCollapsed } from '../utils/listHelp';
 import './ListColumn.css';
 
 interface ListColumnProps {
@@ -16,6 +18,8 @@ interface ListColumnProps {
   /** Nur ansehen: keine Bearbeitung, kein Ziehen. */
   readOnly?: boolean;
   onUpdateTitle: (title: string) => void;
+  /** Leerer Text entfernt den Hilfetext. */
+  onUpdateHelpText: (text: string) => void;
   onArchive: () => void;
   /** Ohne `beforeCardId` ans Ende des Stapels. */
   onCreateCard: (title: string, beforeCardId?: string) => string;
@@ -32,6 +36,7 @@ export function ListColumn({
   showCardCovers,
   readOnly = false,
   onUpdateTitle,
+  onUpdateHelpText,
   onArchive,
   onCreateCard,
   onQuickEditCard,
@@ -44,6 +49,9 @@ export function ListColumn({
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setShowMenu(false), showMenu);
   useEscape(() => setShowMenu(false), showMenu);
+  const helpText = list.helpText?.trim() ?? '';
+  const [editingHelp, setEditingHelp] = useState(false);
+  const [helpCollapsed, setHelpCollapsed] = useHelpCollapsed(list.id);
   const [addingCard, setAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState('');
   // Karte zwischen zwei Karten einfügen: ID der Karte, vor der eingefügt wird
@@ -128,6 +136,17 @@ export function ListColumn({
             >
               {cards.length}
             </span>
+            {helpText && !editingHelp && (
+              <button
+                className={`list-help-btn${helpCollapsed ? '' : ' active'}`}
+                onClick={() => setHelpCollapsed(!helpCollapsed)}
+                aria-expanded={!helpCollapsed}
+                title={helpCollapsed ? 'Hilfetext anzeigen' : 'Hilfetext ausblenden'}
+                aria-label={helpCollapsed ? 'Hilfetext anzeigen' : 'Hilfetext ausblenden'}
+              >
+                ?
+              </button>
+            )}
             {!readOnly && (
             <div className="list-menu-wrapper" ref={menuRef}>
               <button className="list-menu-btn" onClick={() => setShowMenu(!showMenu)}>⋯</button>
@@ -137,6 +156,12 @@ export function ListColumn({
                   <button className="dropdown-item" onClick={() => { setAddingCard(true); setShowMenu(false); }}>
                     Karte hinzufügen…
                   </button>
+                  <button
+                    className="dropdown-item"
+                    onClick={() => { setEditingHelp(true); setHelpCollapsed(false); setShowMenu(false); }}
+                  >
+                    {helpText ? 'Hilfetext bearbeiten…' : 'Hilfetext hinzufügen…'}
+                  </button>
                   <button className="dropdown-item" onClick={() => { onArchive(); setShowMenu(false); }}>
                     Liste archivieren
                   </button>
@@ -145,6 +170,19 @@ export function ListColumn({
             </div>
             )}
           </div>
+
+          {(editingHelp || (helpText && !helpCollapsed)) && (
+            <ListHelpPanel
+              key={editingHelp ? 'edit' : 'view'}
+              text={helpText}
+              editing={editingHelp}
+              onCancel={() => setEditingHelp(false)}
+              onSave={text => {
+                if (text !== helpText) onUpdateHelpText(text);
+                setEditingHelp(false);
+              }}
+            />
+          )}
 
           <Droppable droppableId={list.id} type="card">
             {(dropProvided, snapshot) => (
