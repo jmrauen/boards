@@ -56,6 +56,19 @@
     padding-right: 36px;
   }
 
+  /* Gruppen-Knopf ebenfalls immer sichtbar */
+  .board-tile-group {
+    opacity: 1;
+    width: 32px;
+    height: 32px;
+    bottom: 4px;
+    right: 4px;
+  }
+
+  .board-group-actions {
+    opacity: 1;
+  }
+
   /* Keine "klebenden" Hover-Effekte nach dem Antippen */
   .checklist-item:hover:not(.editing) {
     background: transparent;
@@ -201,6 +214,7 @@
   .assignee-popover,
   .label-picker,
   .popover-form,
+  .board-group-menu,
   .cm-chip-wrap:nth-last-child(-n + 2) .due-picker,
   .cm-chip-wrap:nth-last-child(-n + 2) .assignee-popover,
   .cm-chip-wrap:nth-last-child(-n + 2) .label-picker,

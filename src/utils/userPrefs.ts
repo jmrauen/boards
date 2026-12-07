@@ -1,5 +1,6 @@
 /*
- * Persönliche Einstellungen pro User (und Board), z. B. für den Bericht.
+ * Persönliche Einstellungen pro User (und Board), z. B. für den Bericht
+ * oder die Gruppierung der Board-Übersicht.
  *
  * Liegen nur im Browser (localStorage `boards-prefs-<userId>`), weil normale
  * Nutzer in ChurchTools keine eigenen Kategorien anlegen dürfen.
@@ -33,6 +34,8 @@ export interface BoardPrefs {
 interface PrefsValue {
   t: 'prefs';
   boards: Record<string, BoardPrefs>;
+  /** Persönliche Gruppierung der Board-Übersicht. */
+  boardGroups?: BoardGroup[];
 }
 
 export const DEFAULT_REPORT_PREFS: ReportPrefs = { lists: {}, lastReportAt: null, since: null };
@@ -97,8 +100,27 @@ export async function saveReportPrefs(
 ): Promise<void> {
   const all = loadAll(userId);
   const next: PrefsValue = {
+    ...all,
     t: 'prefs',
     boards: { ...all.boards, [boardId]: { ...all.boards[boardId], report } },
   };
   writeLocal(userId, next);
+}
+
+/** Persönliche Gruppe auf der Board-Übersicht. */
+export interface BoardGroup {
+  id: string;
+  name: string;
+  /** Boards in dieser Gruppe, in Anzeigereihenfolge. */
+  boardIds: string[];
+  collapsed?: boolean;
+}
+
+export function loadBoardGroups(userId: number): BoardGroup[] {
+  const groups = readLocal(userId).boardGroups;
+  return Array.isArray(groups) ? groups : [];
+}
+
+export function saveBoardGroups(userId: number, groups: BoardGroup[]): void {
+  writeLocal(userId, { ...readLocal(userId), boardGroups: groups });
 }

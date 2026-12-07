@@ -518,6 +518,7 @@ function App() {
             if (!blockReadOnly(id)) deleteBoard(id);
           }}
           readOnlyBoardIds={readOnlyBoardIds}
+          userId={user.id}
           aside={
             <MyTodos
               state={state}

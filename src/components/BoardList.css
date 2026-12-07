@@ -252,3 +252,473 @@
   color: #626f86;
   font-size: 14px;
 }
+
+/* ── Suche und persönliche Gruppen ─────────────────────────────── */
+.board-list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.board-list-toolbar h2 {
+  font-size: 17px;
+  color: #172b4d;
+  margin: 0;
+}
+
+.board-search {
+  flex: 0 1 320px;
+  min-width: 180px;
+}
+
+.board-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid #dfe1e6;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+}
+
+.board-search input:focus {
+  outline: none;
+  border-color: #0079bf;
+  box-shadow: 0 0 0 2px rgba(0, 121, 191, 0.2);
+}
+
+.board-group-add {
+  background: #dfe1e6;
+  color: #172b4d;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-group-add:hover {
+  background: #cdd2d9;
+}
+
+.board-group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.board-group-header h3,
+.board-group-plain {
+  font-size: 15px;
+  color: #172b4d;
+  margin: 0;
+}
+
+.board-group-plain {
+  color: #5e6c84;
+}
+
+.board-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.board-group-toggle:hover:not(:disabled) {
+  background: #ebecf0;
+}
+
+.board-group-toggle:disabled {
+  cursor: default;
+}
+
+.board-group-chevron {
+  width: 12px;
+  color: #5e6c84;
+  font-size: 12px;
+}
+
+.board-group-count {
+  color: #5e6c84;
+  font-size: 13px;
+  background: #ebecf0;
+  border-radius: 10px;
+  padding: 0 7px;
+}
+
+.board-group-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.board-group-header:hover .board-group-actions,
+.board-group-actions:focus-within {
+  opacity: 1;
+}
+
+.board-group-actions button {
+  background: none;
+  border: none;
+  color: #5e6c84;
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.board-group-actions button:hover:not(:disabled) {
+  background: #ebecf0;
+  color: #172b4d;
+}
+
+.board-group-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.board-group-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+  max-width: 520px;
+}
+
+.board-group-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  padding: 7px 10px;
+  border: 1px solid #0079bf;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.board-group-form .btn-primary,
+.board-group-form .btn-cancel {
+  flex: 0 0 auto;
+  width: auto;
+  font-size: 14px;
+  padding: 8px 14px;
+}
+
+.board-group-form .btn-primary {
+  background: #0079bf;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-group-form .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.board-group-empty {
+  font-size: 13px;
+}
+
+/* Ordner-Knopf auf der Kachel (unten rechts) */
+.board-tile-group {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.2);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.board-tile:hover .board-tile-group,
+.board-tile.menu-open .board-tile-group,
+.board-tile-group:focus-visible {
+  opacity: 1;
+}
+
+.board-tile-group:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.board-group-menu {
+  position: absolute;
+  z-index: 1000;
+  width: 260px;
+  max-height: 70vh;
+  overflow-y: auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(9, 30, 66, 0.25);
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.board-group-menu-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5e6c84;
+  padding: 4px 8px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-group-menu > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 7px 8px;
+  font-size: 14px;
+  color: #172b4d;
+  cursor: pointer;
+}
+
+.board-group-menu > button:hover {
+  background: #f4f5f7;
+}
+
+.board-group-menu > button.active {
+  font-weight: 600;
+}
+
+.board-group-menu-check {
+  width: 14px;
+  color: #0079bf;
+}
+
+.board-group-menu-new {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #ebecf0;
+}
+
+.board-group-menu-new input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #dfe1e6;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.board-group-menu-new button {
+  flex: 0 0 auto;
+  width: auto;
+  background: #0079bf;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-group-menu-new button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Ziehen und Ablegen ────────────────────────────────────────── */
+.board-tile.dragging {
+  opacity: 0.4;
+}
+
+.board-section {
+  border-radius: 10px;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.board-section.drop-target {
+  /* Fläche etwas über den Rand hinaus, ohne das Layout zu verschieben */
+  background: rgba(0, 121, 191, 0.08);
+  box-shadow: 0 0 0 8px rgba(0, 121, 191, 0.08), 0 0 0 10px rgba(0, 121, 191, 0.45);
+}
+
+/* Einfügemarke links bzw. rechts neben der Kachel */
+.board-tile.drop-before::after,
+.board-tile.drop-after::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 4px;
+  border-radius: 2px;
+  background: #0079bf;
+  box-shadow: 0 0 0 2px white;
+  z-index: 3;
+}
+
+.board-tile.drop-before::after {
+  left: 2px;
+}
+
+.board-tile.drop-after::after {
+  right: 2px;
+}
+
+.board-group-add.drop-target {
+  background: #0079bf;
+  color: white;
+  box-shadow: 0 0 0 3px rgba(0, 121, 191, 0.3);
+}
+
+.board-group-form-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: #5e6c84;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-create-btn {
+  background: #0079bf;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-create-btn:hover {
+  background: #026aa7;
+}
+
+.board-drop-placeholder {
+  height: 96px;
+  border: 2px dashed #a5adba;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  text-align: center;
+  color: #5e6c84;
+  font-size: 13px;
+}
+
+/* ── Font-Awesome-Icons ────────────────────────────────────────── */
+.fa-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: -0.125em;
+}
+
+.board-group-add,
+.board-create-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-group-add .fa-icon,
+.board-create-btn .fa-icon {
+  font-size: 12px;
+}
+
+.board-group-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.board-group-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.board-tile-group {
+  font-size: 12px;
+}
+
+.board-tile-delete {
+  font-size: 12px;
+}
+
+.board-tile-star {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.board-group-menu-check {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+/* ── Kompaktere Darstellung ───────────────────────────────────── */
+.board-list-inner {
+  padding: 20px 32px;
+}
+
+.board-list-toolbar {
+  margin-bottom: 14px;
+}
+
+.board-section {
+  margin-bottom: 16px;
+}
+
+.board-group-header {
+  margin-bottom: 6px;
+  min-height: 26px;
+}
+
+/* Kacheln behalten ihre Größe — nur die Abstände sind enger */
+.board-grid {
+  gap: 12px;
+}
+
+/* Favoriten: Stern statt Aufklapp-Pfeil */
+.board-favorites-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-favorites-star {
+  color: #f2d600;
+  font-size: 13px;
+}
