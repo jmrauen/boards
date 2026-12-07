@@ -89,6 +89,7 @@ function App() {
     notifications,
     setCurrentUser,
     markNotificationRead,
+    markCardNotificationsRead,
     markAllNotificationsRead,
     clearAllNotifications,
   } = useAppState();
@@ -500,6 +501,7 @@ function App() {
           onUpdateCardComment={updateCardComment}
           onDeleteCardComment={deleteCardComment}
           openCardId={pendingOpenCardId}
+          onCardViewed={markCardNotificationsRead}
           onCardOpened={() => {
             setPendingOpenCardId(null);
             // Karten-Link aus der Adresse nehmen, sonst öffnet ein Neuladen die Karte erneut

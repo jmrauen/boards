@@ -202,6 +202,14 @@ export function useAppState() {
     );
   }, []);
 
+  /** Alle ungelesenen Benachrichtigungen zu einer Karte als gelesen merken (beim Öffnen der Karte). */
+  const markCardNotificationsRead = useCallback((cardId: string) => {
+    if (!notificationsRef.current.some(n => n.cardId === cardId && !n.read)) return;
+    setNotifications(prev =>
+      prev.map(n => (n.cardId === cardId && !n.read ? { ...n, read: true } : n))
+    );
+  }, []);
+
   const markAllNotificationsRead = useCallback(() => {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   }, []);
@@ -1183,6 +1191,7 @@ export function useAppState() {
     notifications,
     setCurrentUser,
     markNotificationRead,
+    markCardNotificationsRead,
     markAllNotificationsRead,
     clearAllNotifications,
   };

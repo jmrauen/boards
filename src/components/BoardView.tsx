@@ -69,6 +69,8 @@ interface BoardViewProps {
   openCardId?: string | null;
   /** Called once the auto-open has been applied so the parent can clear its trigger. */
   onCardOpened?: () => void;
+  /** Eine Karte wurde geöffnet (z. B. um ihre Benachrichtigungen als gelesen zu merken). */
+  onCardViewed?: (cardId: string) => void;
 }
 
 export function BoardView({
@@ -109,6 +111,7 @@ export function BoardView({
   onDeleteCardComment,
   openCardId,
   onCardOpened,
+  onCardViewed,
 }: BoardViewProps) {
   const [addingList, setAddingList] = useState(false);
   // Während des Ziehens das Einrasten der Listen (Mobil) abschalten, sonst kämpft es mit dem Auto-Scroll.
@@ -131,6 +134,12 @@ export function BoardView({
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
     idle(() => void loadCardModal());
   }, []);
+
+  // Beim Öffnen einer Karte ihre Benachrichtigungen als gelesen merken.
+  const viewedCardId = selectedCardInfo?.cardId;
+  useEffect(() => {
+    if (viewedCardId) onCardViewed?.(viewedCardId);
+  }, [viewedCardId, onCardViewed]);
 
   // React to externally-requested card opens (e.g. notification click): find
   // the list containing the card on this board and open its modal.
