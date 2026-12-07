@@ -95,6 +95,7 @@ function describeCardUpdate(
 }
 import { initChurchTools } from '../utils/ct';
 import { getOpenTodosAssignedTo } from '../utils/cardLogic';
+import { FLIGHT_DELAY_MS, prefersReducedMotion, prepareCardFlight } from '../utils/cardFlight';
 import {
   loadNotifications,
   saveNotifications,
@@ -674,7 +675,17 @@ export function useAppState() {
       const target = board?.completedListId;
       const source = board?.listOrder.find(lid => before.lists[lid]?.cardIds.includes(id));
       if (board && target && source && source !== target && before.lists[target] && !before.lists[target].archived) {
-        moveCardToList(source, target, id, true);
+        // Erst kurz den Haken zeigen, dann die Karte hinüberfliegen lassen
+        const move = () => {
+          const now = stateRef.current;
+          // Inzwischen wieder geöffnet oder anderweitig verschoben → nichts tun
+          if (!now.cards[id]?.completed || !now.lists[source]?.cardIds.includes(id)) return;
+          if (!now.lists[target] || now.lists[target].archived) return;
+          prepareCardFlight(id);
+          moveCardToList(source, target, id, true);
+        };
+        if (prefersReducedMotion()) move();
+        else window.setTimeout(move, FLIGHT_DELAY_MS);
       }
     }
   }, [moveCardToList, appendActivity]);

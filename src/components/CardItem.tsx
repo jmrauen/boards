@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Draggable, type DraggableProvidedDraggableProps } from '@hello-pangea/dnd';
+import { landCardFlight } from '../utils/cardFlight';
 import type { Card, Label } from '../types';
 import { Avatar } from './Avatar';
 import { labelStyle } from '../utils/color';
@@ -40,12 +42,23 @@ export function CardItem({ card, index, boardLabels, showCover = true, readOnly 
   const cover = showCover ? card.attachments?.find(a => a.isImage && !a.isLink) : undefined;
   const hasBadges = !!card.description || totalChecklist > 0 || !!card.dueDate || attachmentCount > 0;
 
+  // Nach automatischem Verschieben (Abhaken) von der alten Position hereinfliegen
+  const cardElRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (cardElRef.current) landCardFlight(card.id, cardElRef.current);
+    // Nur beim Einhängen: die verschobene Karte wird in der Zielliste neu angelegt
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <Draggable draggableId={card.id} index={index} isDragDisabled={readOnly}>
       {(provided, snapshot) => (
         <div
           className={`card-item ${snapshot.isDragging ? 'dragging' : ''} ${card.completed ? 'completed' : ''}`}
-          ref={provided.innerRef}
+          ref={el => {
+            provided.innerRef(el);
+            cardElRef.current = el;
+          }}
           {...provided.draggableProps}
           style={withTilt(provided.draggableProps.style, snapshot.isDragging && !snapshot.isDropAnimating)}
           {...provided.dragHandleProps}
