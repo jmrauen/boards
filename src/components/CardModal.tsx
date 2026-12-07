@@ -57,7 +57,7 @@ interface CardModalProps {
   onAddChecklist: (title: string) => string;
   onUpdateChecklistTitle: (checklistId: string, title: string) => void;
   onDeleteChecklist: (checklistId: string) => void;
-  onAddChecklistItem: (checklistId: string, text: string) => void;
+  onAddChecklistItem: (checklistId: string, text: string | string[]) => void;
   onToggleChecklistItem: (checklistId: string, itemId: string) => void;
   onDeleteChecklistItem: (checklistId: string, itemId: string) => void;
   onMoveChecklistItem: (srcClId: string, destClId: string, srcIdx: number, destIdx: number) => void;

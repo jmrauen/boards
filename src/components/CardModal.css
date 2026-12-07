@@ -351,7 +351,20 @@
   margin-top: 8px;
 }
 
-.add-check-form input {
+.add-check-form textarea {
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.add-check-hint {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #5e6c84;
+}
+
+.add-check-form input,
+.add-check-form textarea {
   width: 100%;
   padding: 8px 12px;
   border: 2px solid #0079bf;

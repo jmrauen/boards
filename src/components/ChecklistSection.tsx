@@ -3,6 +3,7 @@ import { Draggable, Droppable, type DraggableProvidedDragHandleProps } from '@he
 import type { Checklist, Assignee } from '../types';
 import { Avatar } from './Avatar';
 import { AssigneePicker } from './AssigneePicker';
+import { splitChecklistLines } from '../utils/checklistLines';
 
 interface ChecklistSectionProps {
   checklist: Checklist;
@@ -14,7 +15,7 @@ interface ChecklistSectionProps {
   boardPeople?: Assignee[];
   onUpdateTitle: (title: string) => void;
   onDelete: () => void;
-  onAddItem: (text: string) => void;
+  onAddItem: (text: string | string[]) => void;
   onToggleItem: (itemId: string) => void;
   onDeleteItem: (itemId: string) => void;
   onUpdateItemText: (itemId: string, text: string) => void;
@@ -66,10 +67,11 @@ export function ChecklistSection({
     setEditingTitle(false);
   };
 
+  const newLines = splitChecklistLines(newItemText);
+
   const handleAddItem = () => {
-    const t = newItemText.trim();
-    if (!t) return;
-    onAddItem(t);
+    if (!newLines.length) return;
+    onAddItem(newLines.length === 1 ? newLines[0] : newLines);
     setNewItemText('');
   };
 
@@ -245,20 +247,27 @@ export function ChecklistSection({
 
       {readOnly ? null : adding ? (
         <div className="add-check-form">
-          <input
+          <textarea
             autoFocus
+            rows={Math.min(8, Math.max(1, newItemText.split('\n').length))}
             value={newItemText}
             onChange={e => setNewItemText(e.target.value)}
             onKeyDown={e => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
                 handleAddItem();
               }
               if (e.key === 'Escape') { setAdding(false); setNewItemText(''); }
             }}
-            placeholder="Element hinzufügen…"
+            placeholder="Element hinzufügen… (mehrere Zeilen einfügen = mehrere Elemente)"
           />
+          {newLines.length > 1 && (
+            <div className="add-check-hint">{newLines.length} Elemente werden angelegt, eins pro Zeile.</div>
+          )}
           <div className="add-check-actions">
-            <button className="btn-primary" onClick={handleAddItem}>Hinzufügen</button>
+            <button className="btn-primary" onClick={handleAddItem}>
+              {newLines.length > 1 ? `${newLines.length} hinzufügen` : 'Hinzufügen'}
+            </button>
             <button className="btn-cancel" onClick={() => { setAdding(false); setNewItemText(''); }}>
               Abbrechen
             </button>

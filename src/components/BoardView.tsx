@@ -44,7 +44,7 @@ interface BoardViewProps {
   onAddChecklist: (cardId: string, title: string) => string;
   onUpdateChecklistTitle: (cardId: string, checklistId: string, title: string) => void;
   onDeleteChecklist: (cardId: string, checklistId: string) => void;
-  onAddChecklistItem: (cardId: string, checklistId: string, text: string) => void;
+  onAddChecklistItem: (cardId: string, checklistId: string, text: string | string[]) => void;
   onToggleChecklistItem: (cardId: string, checklistId: string, itemId: string) => void;
   onDeleteChecklistItem: (cardId: string, checklistId: string, itemId: string) => void;
   onMoveChecklistItem: (cardId: string, srcClId: string, destClId: string, srcIdx: number, destIdx: number) => void;

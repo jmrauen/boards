@@ -886,8 +886,11 @@ export function useAppState() {
     }));
   }, []);
 
-  const addChecklistItem = useCallback((cardId: string, checklistId: string, text: string) => {
-    const item: ChecklistItem = { id: uuid(), text, completed: false };
+  /** Ein oder mehrere Elemente (z. B. eingefügte Zeilen) an eine Checkliste anhängen. */
+  const addChecklistItem = useCallback((cardId: string, checklistId: string, text: string | string[]) => {
+    const texts = (Array.isArray(text) ? text : [text]).map(t => t.trim()).filter(Boolean);
+    if (!texts.length) return;
+    const items: ChecklistItem[] = texts.map(t => ({ id: uuid(), text: t, completed: false }));
     setState(s => ({
       ...s,
       cards: {
@@ -895,12 +898,18 @@ export function useAppState() {
         [cardId]: {
           ...s.cards[cardId],
           checklists: s.cards[cardId].checklists.map(cl =>
-            cl.id === checklistId ? { ...cl, items: [...cl.items, item] } : cl
+            cl.id === checklistId ? { ...cl, items: [...cl.items, ...items] } : cl
           ),
         },
       },
     }));
-    appendActivity(cardId, 'checklist', `hat „${text}“ zur Checkliste hinzugefügt`);
+    appendActivity(
+      cardId,
+      'checklist',
+      texts.length === 1
+        ? `hat „${texts[0]}“ zur Checkliste hinzugefügt`
+        : `hat ${texts.length} Elemente zur Checkliste hinzugefügt`
+    );
   }, [appendActivity]);
 
   const toggleChecklistItem = useCallback((cardId: string, checklistId: string, itemId: string) => {
