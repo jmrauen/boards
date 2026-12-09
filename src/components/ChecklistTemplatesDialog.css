@@ -1,0 +1,88 @@
+.cl-templates-dialog {
+  max-width: 520px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.cl-templates-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #5e6c84;
+}
+
+.cl-templates-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.cl-templates-empty {
+  margin: 0;
+  font-size: 14px;
+  color: #97a0af;
+}
+
+.cl-template {
+  background: #f4f5f7;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.cl-template-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cl-template-title,
+.cl-template-items {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dfe1e6;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #172b4d;
+  background: white;
+}
+
+.cl-template-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cl-template-items {
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.cl-template-title:focus,
+.cl-template-items:focus {
+  outline: none;
+  border-color: #0079bf;
+  box-shadow: 0 0 0 2px rgba(0, 121, 191, 0.2);
+}
+
+.cl-templates-add {
+  align-self: flex-start;
+  margin: 12px 0 18px;
+  background: #ebecf0;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: #172b4d;
+  cursor: pointer;
+}
+
+.cl-templates-add:hover {
+  background: #dfe1e6;
+}

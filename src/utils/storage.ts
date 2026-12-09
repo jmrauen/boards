@@ -109,6 +109,7 @@ function migrate(state: AppState): AppState {
       groupId: b.groupId ?? null,
       groupName: b.groupName ?? null,
       showCardCovers: b.showCardCovers ?? true,
+      checklistTemplates: Array.isArray(b.checklistTemplates) ? b.checklistTemplates : [],
     };
   }
 

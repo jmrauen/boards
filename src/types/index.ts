@@ -17,6 +17,14 @@ export interface Checklist {
   items: ChecklistItem[];
 }
 
+/** Vorlage für eine Checkliste (pro Board). */
+export interface ChecklistTemplate {
+  id: string;
+  title: string;
+  /** Texte der Elemente, in dieser Reihenfolge. */
+  items: string[];
+}
+
 export interface Assignee {
   id: number;
   firstName: string;
@@ -135,6 +143,8 @@ export interface Board {
   groupName?: string | null;
   /** Erstes Bild-Anhang als Vorschau auf der Karte zeigen (Standard: an). */
   showCardCovers?: boolean;
+  /** Vorlagen, aus denen sich Checklisten anlegen lassen. */
+  checklistTemplates?: ChecklistTemplate[];
 }
 
 export type NotificationType = 'assigned' | 'due' | 'changed' | 'mention';

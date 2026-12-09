@@ -15,6 +15,8 @@ interface ChecklistSectionProps {
   boardPeople?: Assignee[];
   onUpdateTitle: (title: string) => void;
   onDelete: () => void;
+  /** Checkliste als Vorlage fürs Board speichern (fehlt = nicht möglich). */
+  onSaveAsTemplate?: () => void;
   onAddItem: (text: string | string[]) => void;
   onToggleItem: (itemId: string) => void;
   onDeleteItem: (itemId: string) => void;
@@ -29,6 +31,7 @@ export function ChecklistSection({
   boardPeople = [],
   onUpdateTitle,
   onDelete,
+  onSaveAsTemplate,
   onAddItem,
   onToggleItem,
   onDeleteItem,
@@ -100,6 +103,15 @@ export function ChecklistSection({
             </span>
           )}
         </h4>
+        {!readOnly && onSaveAsTemplate && checklist.items.length > 0 && (
+        <button
+          className="checklist-template-btn"
+          onClick={onSaveAsTemplate}
+          title="Diese Checkliste als Vorlage für das Board speichern"
+        >
+          Als Vorlage
+        </button>
+        )}
         {!readOnly && (
         <button
           className="checklist-delete-btn"

@@ -496,6 +496,9 @@ function App() {
           onDeleteBoardLabel={deleteBoardLabel}
           onToggleAssignee={handleToggleAssignee}
           onAddChecklist={addChecklist}
+          onUpdateChecklistTemplates={(boardId, checklistTemplates) => {
+            if (!blockReadOnly(boardId)) updateBoard(boardId, { checklistTemplates });
+          }}
           onUpdateChecklistTitle={updateChecklistTitle}
           onDeleteChecklist={deleteChecklist}
           onAddChecklistItem={addChecklistItem}

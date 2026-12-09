@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { DragDropContext, Droppable, type BeforeCapture, type DropResult } from '@hello-pangea/dnd';
-import type { Board, Card, Label, Assignee, ChecklistItem } from '../types';
+import type { Board, Card, ChecklistTemplate, Label, Assignee, ChecklistItem } from '../types';
 // Note: `boardLabels` is derived from `board.labels` and passed to children
 // so they don't need to know about the parent Board shape.
 import type { List as ListType } from '../types';
@@ -44,7 +44,9 @@ interface BoardViewProps {
     cardId: string,
     person: Assignee
   ) => { changed: boolean; blockedBy: ChecklistItem[] };
-  onAddChecklist: (cardId: string, title: string) => string;
+  onAddChecklist: (cardId: string, title: string, items?: string[]) => string;
+  /** Checklisten-Vorlagen des Boards speichern. */
+  onUpdateChecklistTemplates?: (boardId: string, templates: ChecklistTemplate[]) => void;
   onUpdateChecklistTitle: (cardId: string, checklistId: string, title: string) => void;
   onDeleteChecklist: (cardId: string, checklistId: string) => void;
   onAddChecklistItem: (cardId: string, checklistId: string, text: string | string[]) => void;
@@ -96,6 +98,7 @@ export function BoardView({
   onDeleteBoardLabel,
   onToggleAssignee,
   onAddChecklist,
+  onUpdateChecklistTemplates,
   onUpdateChecklistTitle,
   onDeleteChecklist,
   onAddChecklistItem,
@@ -384,7 +387,13 @@ export function BoardView({
           onUpdateBoardLabel={(labelId, updates) => onUpdateBoardLabel(board.id, labelId, updates)}
           onDeleteBoardLabel={(labelId) => onDeleteBoardLabel(board.id, labelId)}
           onToggleAssignee={(person) => onToggleAssignee(selectedCard.id, person)}
-          onAddChecklist={(title) => onAddChecklist(selectedCard.id, title)}
+          onAddChecklist={(title, items) => onAddChecklist(selectedCard.id, title, items)}
+          checklistTemplates={board.checklistTemplates ?? []}
+          onUpdateChecklistTemplates={
+            onUpdateChecklistTemplates && !readOnly
+              ? templates => onUpdateChecklistTemplates(board.id, templates)
+              : undefined
+          }
           onUpdateChecklistTitle={(clId, title) => onUpdateChecklistTitle(selectedCard.id, clId, title)}
           onDeleteChecklist={(clId) => onDeleteChecklist(selectedCard.id, clId)}
           onAddChecklistItem={(clId, text) => onAddChecklistItem(selectedCard.id, clId, text)}

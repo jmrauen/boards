@@ -850,9 +850,15 @@ export function useAppState() {
     });
   }, []);
 
-  const addChecklist = useCallback((cardId: string, title: string): string => {
+  /** Neue Checkliste; mit `items` (z. B. aus einer Vorlage) gleich mit Elementen. */
+  const addChecklist = useCallback((cardId: string, title: string, items: string[] = []): string => {
     const id = uuid();
-    const checklist: Checklist = { id, title, items: [] };
+    const texts = items.map(t => t.trim()).filter(Boolean);
+    const checklist: Checklist = {
+      id,
+      title,
+      items: texts.map(t => ({ id: uuid(), text: t, completed: false })),
+    };
     setState(s => ({
       ...s,
       cards: {
@@ -863,8 +869,11 @@ export function useAppState() {
         },
       },
     }));
+    if (texts.length) {
+      appendActivity(cardId, 'checklist', `hat die Checkliste „${title}“ mit ${texts.length} ${texts.length === 1 ? 'Element' : 'Elementen'} angelegt`);
+    }
     return id;
-  }, []);
+  }, [appendActivity]);
 
   const updateChecklistTitle = useCallback((cardId: string, checklistId: string, title: string) => {
     setState(s => ({

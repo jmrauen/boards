@@ -3,6 +3,7 @@ import type { AppState, Board, List, Notification } from '../types';
 import { BoardMembers } from './BoardMembers';
 import { isValidImageUrl, isValidPosition } from '../utils/background';
 import { NotificationBell } from './NotificationBell';
+import { ChecklistTemplatesDialog } from './ChecklistTemplatesDialog';
 import './Header.css';
 import { CreateBoardDialog, type NewBoardOptions } from './CreateBoardDialog';
 import { BOARD_BACKGROUNDS } from '../types';
@@ -84,6 +85,7 @@ export function Header({
   useEscape(() => setShowBoardMenu(false), showBoardMenu);
   useEscape(() => setShowBoardSettings(false), showBoardSettings);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showChecklistTemplates, setShowChecklistTemplates] = useState(false);
   const [editingBoardTitle, setEditingBoardTitle] = useState(false);
   const [boardTitleDraft, setBoardTitleDraft] = useState('');
 
@@ -322,6 +324,19 @@ export function Header({
                   </label>
 
                   <button
+                    className="settings-secondary-btn"
+                    onClick={() => {
+                      setShowBoardSettings(false);
+                      setShowChecklistTemplates(true);
+                    }}
+                  >
+                    Checklisten-Vorlagen
+                    {(currentBoard.checklistTemplates?.length ?? 0) > 0 &&
+                      ` (${currentBoard.checklistTemplates!.length})`}{' '}
+                    …
+                  </button>
+
+                  <button
                     className="btn-primary report-open-btn"
                     onClick={() => {
                       setShowBoardSettings(false);
@@ -374,6 +389,13 @@ export function Header({
             setShowCreateModal(false);
             if (id) onSelectBoard(id);
           }}
+        />
+      )}
+      {showChecklistTemplates && currentBoard && (
+        <ChecklistTemplatesDialog
+          templates={currentBoard.checklistTemplates ?? []}
+          onSave={checklistTemplates => onUpdateBoard(currentBoard.id, { checklistTemplates })}
+          onClose={() => setShowChecklistTemplates(false)}
         />
       )}
     </header>

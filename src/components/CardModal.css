@@ -473,6 +473,65 @@
   letter-spacing: 0.5px;
 }
 
+.add-checklist-form .checklist-template-select {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 7px 10px;
+  border: 1px solid #dfe1e6;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  background: white;
+  color: #172b4d;
+}
+
+.checklist-template-preview {
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 13px;
+  color: #5e6c84;
+  line-height: 1.5;
+}
+
+.checklist-template-preview .more {
+  list-style: none;
+  margin-left: -18px;
+  font-style: italic;
+}
+
+.checklist-templates-manage {
+  display: block;
+  margin-top: 10px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: #5e6c84;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.checklist-templates-manage:hover {
+  color: #172b4d;
+}
+
+.checklist-template-btn {
+  background: #f4f5f7;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: #5e6c84;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.checklist-template-btn:hover {
+  background: #e9f2ff;
+  color: #0c66e4;
+}
+
 .add-checklist-form input {
   width: 100%;
   padding: 8px 12px;

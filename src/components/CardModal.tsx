@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { Card, CardActivity, CardComment, Label, Assignee, ChecklistItem } from '../types';
+import type { Card, CardActivity, CardComment, ChecklistTemplate, Label, Assignee, ChecklistItem } from '../types';
+import { ChecklistTemplatesDialog } from './ChecklistTemplatesDialog';
 import { DragDropContext, Draggable, Droppable, type DropResult } from '@hello-pangea/dnd';
 import { ChecklistSection } from './ChecklistSection';
 import { AssigneePicker } from './AssigneePicker';
@@ -31,6 +32,10 @@ interface CardModalProps {
   availableLists: Array<{ id: string; title: string }>;
   /** Labels defined on the parent board — source of truth for the picker. */
   boardLabels: Label[];
+  /** Checklisten-Vorlagen des Boards. */
+  checklistTemplates?: ChecklistTemplate[];
+  /** Vorlagen des Boards ändern (fehlt = nicht erlaubt). */
+  onUpdateChecklistTemplates?: (templates: ChecklistTemplate[]) => void;
   /** Wiki-Kategorie des Boards für Anhänge (null = keine Uploads). */
   wikiCategoryId?: number | null;
   /** Name des angemeldeten Users (für „hochgeladen von“). */
@@ -55,7 +60,7 @@ interface CardModalProps {
   onToggleAssignee: (
     person: Assignee
   ) => { changed: boolean; blockedBy: ChecklistItem[] };
-  onAddChecklist: (title: string) => string;
+  onAddChecklist: (title: string, items?: string[]) => string;
   onUpdateChecklistTitle: (checklistId: string, title: string) => void;
   onDeleteChecklist: (checklistId: string) => void;
   onAddChecklistItem: (checklistId: string, text: string | string[]) => void;
@@ -93,6 +98,8 @@ export function CardModal({
   listTitle,
   availableLists,
   boardLabels,
+  checklistTemplates = [],
+  onUpdateChecklistTemplates,
   wikiCategoryId = null,
   currentUserName,
   boardPeople = [],
@@ -127,6 +134,10 @@ export function CardModal({
   const [editingDesc, setEditingDesc] = useState(false);
   const [activeChip, setActiveChip] = useState<ChipPopover>(null);
   const [newChecklistTitle, setNewChecklistTitle] = useState('Checkliste');
+  /** Gewählte Vorlage im „Checkliste“-Popover ('' = leere Checkliste). */
+  const [checklistTemplateId, setChecklistTemplateId] = useState('');
+  const [showTemplatesDialog, setShowTemplatesDialog] = useState(false);
+  const selectedTemplate = checklistTemplates.find(t => t.id === checklistTemplateId);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showListMenu, setShowListMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -195,9 +206,24 @@ export function CardModal({
   const handleAddChecklist = () => {
     const t = newChecklistTitle.trim();
     if (!t) return;
-    onAddChecklist(t);
+    onAddChecklist(t, selectedTemplate?.items);
     setNewChecklistTitle('Checkliste');
+    setChecklistTemplateId('');
     setActiveChip(null);
+  };
+
+  /** Checkliste als Vorlage speichern; gleichnamige Vorlage auf Nachfrage ersetzen. */
+  const saveChecklistAsTemplate = (title: string, items: string[]) => {
+    if (!onUpdateChecklistTemplates) return;
+    const existing = checklistTemplates.find(t => t.title.trim().toLowerCase() === title.trim().toLowerCase());
+    if (existing) {
+      if (!confirm(`Es gibt schon eine Vorlage „${existing.title}“. Ersetzen?`)) return;
+      onUpdateChecklistTemplates(
+        checklistTemplates.map(t => (t.id === existing.id ? { ...t, title, items } : t))
+      );
+    } else {
+      onUpdateChecklistTemplates([...checklistTemplates, { id: crypto.randomUUID(), title, items }]);
+    }
   };
 
   const cardLabels = useMemo(
@@ -482,6 +508,28 @@ export function CardModal({
                   </button>
                   {activeChip === 'checklist' && (
                     <div className="add-checklist-form popover-form">
+                      {checklistTemplates.length > 0 && (
+                        <>
+                          <label htmlFor="checklist-template">Vorlage</label>
+                          <select
+                            id="checklist-template"
+                            className="checklist-template-select"
+                            value={checklistTemplateId}
+                            onChange={e => {
+                              const tpl = checklistTemplates.find(t => t.id === e.target.value);
+                              setChecklistTemplateId(e.target.value);
+                              setNewChecklistTitle(tpl ? tpl.title : 'Checkliste');
+                            }}
+                          >
+                            <option value="">– keine (leere Checkliste) –</option>
+                            {checklistTemplates.map(t => (
+                              <option key={t.id} value={t.id}>
+                                {t.title} ({t.items.length})
+                              </option>
+                            ))}
+                          </select>
+                        </>
+                      )}
                       <label>Titel der Checkliste</label>
                       <input
                         autoFocus
@@ -493,11 +541,40 @@ export function CardModal({
                         }}
                         placeholder="z.B. Aufgaben"
                       />
+                      {selectedTemplate && selectedTemplate.items.length > 0 && (
+                        <ul className="checklist-template-preview">
+                          {selectedTemplate.items.slice(0, 5).map((text, i) => (
+                            <li key={i}>{text}</li>
+                          ))}
+                          {selectedTemplate.items.length > 5 && (
+                            <li className="more">… und {selectedTemplate.items.length - 5} weitere</li>
+                          )}
+                        </ul>
+                      )}
                       <div className="add-check-actions">
                         <button className="btn-primary" onClick={handleAddChecklist}>Hinzufügen</button>
                         <button className="btn-cancel" onClick={() => setActiveChip(null)}>Abbrechen</button>
                       </div>
+                      {onUpdateChecklistTemplates && (
+                        <button
+                          type="button"
+                          className="checklist-templates-manage"
+                          onClick={() => {
+                            setActiveChip(null);
+                            setShowTemplatesDialog(true);
+                          }}
+                        >
+                          Vorlagen verwalten …
+                        </button>
+                      )}
                     </div>
+                  )}
+                  {showTemplatesDialog && onUpdateChecklistTemplates && (
+                    <ChecklistTemplatesDialog
+                      templates={checklistTemplates}
+                      onSave={onUpdateChecklistTemplates}
+                      onClose={() => setShowTemplatesDialog(false)}
+                    />
                   )}
                 </div>
               </div>
@@ -715,6 +792,11 @@ export function CardModal({
                                 dragHandleProps={drag.dragHandleProps}
                                 onUpdateTitle={(t) => onUpdateChecklistTitle(checklist.id, t)}
                                 onDelete={() => onDeleteChecklist(checklist.id)}
+                                onSaveAsTemplate={
+                                  onUpdateChecklistTemplates
+                                    ? () => saveChecklistAsTemplate(checklist.title, checklist.items.map(i => i.text))
+                                    : undefined
+                                }
                                 onAddItem={(text) => onAddChecklistItem(checklist.id, text)}
                                 onToggleItem={(itemId) => onToggleChecklistItem(checklist.id, itemId)}
                                 onDeleteItem={(itemId) => onDeleteChecklistItem(checklist.id, itemId)}
