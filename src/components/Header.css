@@ -676,6 +676,69 @@
   }
 }
 
+/* Kartensuche im Board */
+.card-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+  transition: background 0.15s;
+}
+
+.card-search:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.card-search:focus-within,
+.card-search.active {
+  background: rgba(255, 255, 255, 0.95);
+  color: #44546f;
+}
+
+.card-search input {
+  width: 150px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  padding: 0;
+  transition: width 0.15s;
+}
+
+.card-search:focus-within input,
+.card-search.active input {
+  width: 200px;
+  color: #172b4d;
+}
+
+.card-search input::placeholder {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.card-search-count {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #44546f;
+}
+
+@media (max-width: 600px) {
+  .card-search input,
+  .card-search:focus-within input,
+  .card-search.active input {
+    width: 110px;
+  }
+  .card-search-count {
+    display: none;
+  }
+}
+
 .settings-hint {
   display: block;
   margin-top: 4px;

@@ -23,6 +23,7 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { useFloatingPosition } from '../utils/useFloatingPosition';
+import { normalize } from '../utils/search';
 
 interface BoardListProps {
   boards: Record<string, Board>;
@@ -38,10 +39,6 @@ interface BoardListProps {
   /** Für die persönliche Gruppierung (liegt pro User im Browser). */
   userId: number;
 }
-
-/** Für die Suche: Groß-/Kleinschreibung und Akzente ignorieren. */
-const normalize = (s: string) =>
-  s.toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** Markierte Boards zuerst, sonst in der bisherigen Reihenfolge. */
 const starredFirst = (list: Board[]) => [...list.filter(b => b.starred), ...list.filter(b => !b.starred)];

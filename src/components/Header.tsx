@@ -42,6 +42,11 @@ interface HeaderProps {
   /** Anzahl der Karten mit Fälligkeit in der Zukunft. */
   futureDueCount: number;
   onToggleHideFutureDue: () => void;
+  /** Suchbegriff der Kartensuche im aktuellen Board. */
+  cardSearch: string;
+  /** Anzahl der Karten, die zur Suche passen. */
+  cardSearchMatches: number;
+  onCardSearchChange: (query: string) => void;
   /** Aktuelles Board nur ansehen: kein Umbenennen, keine Einstellungen. */
   readOnly?: boolean;
 }
@@ -65,6 +70,9 @@ export function Header({
   hideFutureDue,
   futureDueCount,
   onToggleHideFutureDue,
+  cardSearch,
+  cardSearchMatches,
+  onCardSearchChange,
   readOnly = false,
 }: HeaderProps) {
   const [showBoardMenu, setShowBoardMenu] = useState(false);
@@ -185,6 +193,32 @@ export function Header({
             </button>
             )}
             <BoardMembers state={state} boardId={currentBoard.id} />
+            <div className={`card-search${cardSearch ? ' active' : ''}`}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-4-4" />
+              </svg>
+              <input
+                type="search"
+                value={cardSearch}
+                onChange={e => onCardSearchChange(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Escape' && cardSearch) {
+                    e.stopPropagation();
+                    onCardSearchChange('');
+                  }
+                }}
+                placeholder="Karten suchen …"
+                aria-label="Karten in diesem Board suchen"
+              />
+              {cardSearch.trim() && (
+                <span className="card-search-count" aria-live="polite">
+                  {cardSearchMatches === 0
+                    ? 'Keine Treffer'
+                    : `${cardSearchMatches} Treffer`}
+                </span>
+              )}
+            </div>
             <button
               className={`board-filter-btn ${hideFutureDue ? 'active' : ''}`}
               onClick={onToggleHideFutureDue}

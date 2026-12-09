@@ -13,6 +13,7 @@ const CardModal = lazy(() => loadCardModal().then(m => ({ default: m.CardModal }
 import { QuickEditCard } from './QuickEditCard';
 import type { MoveTarget } from './MoveCardDialog';
 import { isFutureDue } from '../utils/useCardFilter';
+import { cardMatches, normalize } from '../utils/search';
 import { today } from '../utils/dates';
 import { boardAssignees } from '../utils/persons';
 import './BoardView.css';
@@ -23,6 +24,8 @@ interface BoardViewProps {
   readOnly?: boolean;
   /** Karten mit Fälligkeit in der Zukunft ausblenden. */
   hideFutureDue?: boolean;
+  /** Suchbegriff: nur passende Karten zeigen. */
+  searchQuery?: string;
   /** Name des angemeldeten Users. */
   currentUserName?: string;
   lists: Record<string, ListType>;
@@ -77,6 +80,7 @@ export function BoardView({
   board,
   readOnly = false,
   hideFutureDue = false,
+  searchQuery = '',
   currentUserName,
   lists,
   cards,
@@ -173,8 +177,14 @@ export function BoardView({
 
   // Sichtbare Karten eines Stapels: ohne archivierte und ohne ausgefilterte
   const todayStr = today();
+  const q = normalize(searchQuery.trim());
+  /** Karte wäre durch den Fälligkeitsfilter ausgeblendet. */
+  const isFilteredOut = (card: Card) => hideFutureDue && isFutureDue(card, todayStr);
+  // Bei aktiver Suche auch ausgeblendete Karten finden (werden markiert dargestellt)
   const isVisible = (card: Card | undefined): card is Card =>
-    !!card && !card.archived && !(hideFutureDue && isFutureDue(card, todayStr));
+    !!card &&
+    !card.archived &&
+    (q ? cardMatches(card, q, board.labels ?? []) : !isFilteredOut(card));
   const visibleCardIds = (listId: string) =>
     (lists[listId]?.cardIds ?? []).filter(id => isVisible(cards[id]));
 
@@ -257,6 +267,7 @@ export function BoardView({
                   list={list}
                   index={index}
                   cards={visibleCardIds(list.id).map(id => cards[id])}
+                  isCardFilteredOut={isFilteredOut}
                   boardLabels={board.labels ?? []}
                   showCardCovers={board.showCardCovers !== false}
                   readOnly={readOnly}

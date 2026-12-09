@@ -19,6 +19,8 @@ interface CardItemProps {
   showCover?: boolean;
   /** Nur ansehen: kein Ziehen, Abhaken oder Schnellbearbeiten. */
   readOnly?: boolean;
+  /** Eigentlich ausgeblendet (Fälligkeitsfilter), nur durch die Suche sichtbar. */
+  filteredOut?: boolean;
   onClick: () => void;
   /** Öffnet die Schnellbearbeitung; rect = Position der Karte. */
   onQuickEdit: (rect: DOMRect) => void;
@@ -27,7 +29,7 @@ interface CardItemProps {
   onInsertBefore?: () => void;
 }
 
-export function CardItem({ card, index, boardLabels, showCover = true, readOnly = false, onClick, onQuickEdit, onToggleComplete, onInsertBefore }: CardItemProps) {
+export function CardItem({ card, index, boardLabels, showCover = true, readOnly = false, filteredOut = false, onClick, onQuickEdit, onToggleComplete, onInsertBefore }: CardItemProps) {
   const openQuickEdit = (el: Element) => {
     // Auf dem Handy/Touch keine Schnellbearbeitung — dort öffnet ein Tipp die Karte direkt.
     if (readOnly) return;
@@ -54,7 +56,7 @@ export function CardItem({ card, index, boardLabels, showCover = true, readOnly 
     <Draggable draggableId={card.id} index={index} isDragDisabled={readOnly}>
       {(provided, snapshot) => (
         <div
-          className={`card-item ${snapshot.isDragging ? 'dragging' : ''} ${card.completed ? 'completed' : ''}`}
+          className={`card-item ${snapshot.isDragging ? 'dragging' : ''} ${card.completed ? 'completed' : ''} ${filteredOut ? 'filtered-out' : ''}`}
           ref={el => {
             provided.innerRef(el);
             cardElRef.current = el;
@@ -87,6 +89,14 @@ export function CardItem({ card, index, boardLabels, showCover = true, readOnly 
             >
               <span className="card-insert-plus" aria-hidden="true">+</span>
             </button>
+          )}
+          {filteredOut && (
+            <div className="card-filtered-hint" title="Diese Karte ist durch den Filter „Zukünftige ausblenden“ ausgeblendet und erscheint nur in der Suche.">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 5h18l-7 8v6l-4-2v-4L3 5z" />
+              </svg>
+              Ausgeblendet
+            </div>
           )}
           {cover && (
             <div className="card-cover">

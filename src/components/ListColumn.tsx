@@ -12,6 +12,8 @@ interface ListColumnProps {
   list: List;
   index: number;
   cards: Card[];
+  /** Karte ist eigentlich durch den Filter ausgeblendet (nur bei Suche sichtbar). */
+  isCardFilteredOut?: (card: Card) => boolean;
   boardLabels: Label[];
   /** Bildvorschau auf den Karten zeigen. */
   showCardCovers: boolean;
@@ -32,6 +34,7 @@ export function ListColumn({
   list,
   index,
   cards,
+  isCardFilteredOut,
   boardLabels,
   showCardCovers,
   readOnly = false,
@@ -222,6 +225,7 @@ export function ListColumn({
                       boardLabels={boardLabels}
                       showCover={showCardCovers}
                       readOnly={readOnly}
+                      filteredOut={isCardFilteredOut?.(card) ?? false}
                       onClick={() => onCardClick(card)}
                       onQuickEdit={rect => onQuickEditCard(card, rect)}
                       onToggleComplete={() => onToggleCardComplete(card)}

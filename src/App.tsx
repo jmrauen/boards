@@ -21,6 +21,7 @@ import { forgetWikiCategories } from './utils/wikiFiles';
 import type { NewBoardOptions } from './components/CreateBoardDialog';
 import { useFitToViewport } from './utils/useFitToViewport';
 import { useHideFutureDue, isFutureDue } from './utils/useCardFilter';
+import { cardMatches, normalize } from './utils/search';
 import { useDisableZoom } from './utils/useDisableZoom';
 import { useLockPageScroll } from './utils/useLockPageScroll';
 import { useSystemFontScale } from './utils/useSystemFontScale';
@@ -151,6 +152,12 @@ function App() {
 
   const currentBoard = currentBoardId ? state.boards[currentBoardId] || null : null;
   const [hideFutureDue, setHideFutureDue] = useHideFutureDue(currentBoard?.id ?? null);
+  // Kartensuche im Board; gilt nur für das Board, in dem gesucht wurde
+  const [cardSearch, setCardSearch] = useState<{ boardId: string | null; query: string }>({
+    boardId: null,
+    query: '',
+  });
+  const cardQuery = cardSearch.boardId === currentBoardId ? cardSearch.query : '';
 
   // ── Leserechte ──────────────────────────────────────────────────────
   // Rechte neu lesen, sobald Boards (Kategorien) dazukommen oder wegfallen.
@@ -264,13 +271,20 @@ function App() {
     Object.values(state.boards).find(b =>
       b.listOrder.some(lid => state.lists[lid]?.cardIds.includes(cardId))
     )?.id;
-  // Anzahl der Karten mit Fälligkeit in der Zukunft (für den Filter-Schalter)
-  const futureDueCount = currentBoard
+  // Aktive Karten des aktuellen Boards
+  const activeBoardCards = currentBoard
     ? currentBoard.listOrder
         .map(id => state.lists[id])
         .filter(l => l && !l.archived)
         .flatMap(l => l.cardIds.map(id => state.cards[id]))
-        .filter(c => c && !c.archived && isFutureDue(c)).length
+        .filter(c => c && !c.archived)
+    : [];
+  // Anzahl der Karten mit Fälligkeit in der Zukunft (für den Filter-Schalter)
+  const futureDueCount = activeBoardCards.filter(c => isFutureDue(c)).length;
+  // Treffer der Kartensuche (findet auch durch den Filter ausgeblendete Karten)
+  const normalizedCardQuery = normalize(cardQuery.trim());
+  const cardSearchMatches = normalizedCardQuery
+    ? activeBoardCards.filter(c => cardMatches(c, normalizedCardQuery, currentBoard?.labels ?? [])).length
     : 0;
 
   // If the URL points to a board that no longer exists, drop it.
@@ -445,6 +459,9 @@ function App() {
         hideFutureDue={hideFutureDue}
         futureDueCount={futureDueCount}
         onToggleHideFutureDue={() => setHideFutureDue(!hideFutureDue)}
+        cardSearch={cardQuery}
+        cardSearchMatches={cardSearchMatches}
+        onCardSearchChange={query => setCardSearch({ boardId: currentBoardId, query })}
         onOpenReport={() => {
           if (currentBoard) navigate(currentBoard.id, true);
         }}
@@ -463,6 +480,7 @@ function App() {
           board={currentBoard}
           readOnly={currentReadOnly}
           hideFutureDue={hideFutureDue}
+          searchQuery={cardQuery}
           currentUserName={`${user.firstName} ${user.lastName}`.trim()}
           lists={state.lists}
           cards={state.cards}

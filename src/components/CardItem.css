@@ -349,3 +349,30 @@
 .card-complete-btn:disabled {
   cursor: inherit;
 }
+
+/* Durch den Fälligkeitsfilter ausgeblendet, nur in der Suche sichtbar */
+.card-item.filtered-out {
+  background: repeating-linear-gradient(-45deg, #f7f8f9 0 8px, #eef0f3 8px 16px);
+  box-shadow: none;
+  outline: 1px dashed #8590a2;
+  outline-offset: -1px;
+  opacity: 0.8;
+}
+
+.card-item.filtered-out:hover {
+  opacity: 1;
+  box-shadow: 0 2px 4px rgba(9, 30, 66, 0.2);
+}
+
+.card-filtered-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #dfe1e6;
+  color: #44546f;
+  font-size: 11px;
+  font-weight: 600;
+}
