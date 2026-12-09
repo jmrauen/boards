@@ -76,6 +76,14 @@ export function initChurchTools(): Promise<CtUser> {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
+    // Demo-Modus für Screenshots: nur im Dev-Server, Aufruf mit `?demo`.
+    // Legt Beispieldaten in den localStorage und bleibt ohne ChurchTools.
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')) {
+      const { buildDemoState, DEMO_USER } = await import('../demo/demoData');
+      localStorage.setItem('boards-state', JSON.stringify(buildDemoState()));
+      return DEMO_USER;
+    }
+
     const ctBaseFromHost = window.settings?.base_url?.trim();
 
     if (ctBaseFromHost) {

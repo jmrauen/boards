@@ -4,6 +4,18 @@ Trello-artiges Board-Tool als ChurchTools-Extension. React + TypeScript + Vite,
 gebaut auf der [extension-boilerplate](https://github.com/churchtools/extension-boilerplate)
 von ChurchTools.
 
+## Screenshots
+
+| Startseite mit „Meine Aufgaben“ | Board |
+|---|---|
+| ![Startseite](docs/screenshots/startseite.png) | ![Board](docs/screenshots/board.png) |
+
+| Karte | Mobil |
+|---|---|
+| ![Karte](docs/screenshots/karte.png) | <img src="docs/screenshots/mobil.png" alt="Mobile Ansicht" width="260"> |
+
+Alle Namen und Inhalte sind erfundene Demo-Daten.
+
 ## Features
 
 - Mehrere Boards mit eigenem Hintergrund und Board-Mitgliedern
@@ -50,6 +62,13 @@ Die App läuft dann auf http://localhost:5173 und proxyt API-Calls über
 
 > **Wichtig:** In ChurchTools unter **System → Integrationen → API → CORS**
 > die URL `http://localhost:5173` freischalten.
+
+### Demo-Modus
+
+`http://localhost:5173/?demo` startet die App ohne ChurchTools mit
+Beispieldaten aus `src/demo/demoData.ts`. Damit sind die Screenshots oben
+entstanden. Den Demo-Modus gibt es nur im Dev-Server, im Build ist er nicht
+enthalten.
 
 ## Deployment
 
