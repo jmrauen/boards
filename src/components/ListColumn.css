@@ -80,6 +80,25 @@
   min-width: 220px;
 }
 
+.list-move-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: #5e6c84;
+}
+
+.list-move-row select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #dfe1e6;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 15px;
+  color: #172b4d;
+}
+
 .list-cards {
   flex: 1;
   padding: 4px 8px;

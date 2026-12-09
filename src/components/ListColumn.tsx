@@ -23,6 +23,10 @@ interface ListColumnProps {
   /** Leerer Text entfernt den Hilfetext. */
   onUpdateHelpText: (text: string) => void;
   onArchive: () => void;
+  /** Titel aller sichtbaren Listen des Boards (für „Verschieben“). */
+  listTitles?: string[];
+  /** Liste an diese sichtbare Position verschieben. */
+  onMoveTo?: (position: number) => void;
   /** Ohne `beforeCardId` ans Ende des Stapels. */
   onCreateCard: (title: string, beforeCardId?: string) => string;
   onQuickEditCard: (card: Card, rect: DOMRect) => void;
@@ -41,6 +45,8 @@ export function ListColumn({
   onUpdateTitle,
   onUpdateHelpText,
   onArchive,
+  listTitles = [],
+  onMoveTo,
   onCreateCard,
   onQuickEditCard,
   onToggleCardComplete,
@@ -165,6 +171,24 @@ export function ListColumn({
                   >
                     {helpText ? 'Hilfetext bearbeiten…' : 'Hilfetext hinzufügen…'}
                   </button>
+                  {onMoveTo && listTitles.length > 1 && (
+                    <label className="list-move-row">
+                      <span>Verschieben an</span>
+                      <select
+                        value={index}
+                        onChange={e => {
+                          onMoveTo(Number(e.target.value));
+                          setShowMenu(false);
+                        }}
+                      >
+                        {listTitles.map((t, i) => (
+                          <option key={i} value={i}>
+                            {i + 1}{i === index ? ' (aktuell)' : ` · ${i < index ? 'vor' : 'nach'} „${t}“`}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <button className="dropdown-item" onClick={() => { onArchive(); setShowMenu(false); }}>
                     Liste archivieren
                   </button>

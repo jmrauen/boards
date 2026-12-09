@@ -221,7 +221,7 @@ export function BoardView({
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
     if (type === 'list') {
-      onMoveList(board.id, source.index, destination.index);
+      moveVisibleList(source.index, destination.index);
     } else {
       const { srcIdx, destIdx } = toRealIndices(
         source.droppableId,
@@ -246,6 +246,25 @@ export function BoardView({
   const activeLists = board.listOrder
     .map(id => lists[id])
     .filter(l => l && !l.archived);
+
+  /**
+   * Verschiebt eine sichtbare Liste an eine sichtbare Position. Die Indizes
+   * zählen nur nicht archivierte Listen, `listOrder` enthält aber auch die
+   * archivierten — deshalb hier auf die echten Positionen umrechnen.
+   */
+  function moveVisibleList(fromVisible: number, toVisible: number) {
+    const moved = activeLists[fromVisible];
+    if (!moved || fromVisible === toVisible) return;
+    const srcIdx = board.listOrder.indexOf(moved.id);
+    const rest = board.listOrder.filter(id => id !== moved.id);
+    const visibleRest = activeLists.filter(l => l.id !== moved.id);
+    const destIdx =
+      toVisible < visibleRest.length
+        ? rest.indexOf(visibleRest[toVisible].id)
+        : rest.indexOf(visibleRest[visibleRest.length - 1].id) + 1;
+    if (srcIdx < 0 || destIdx < 0) return;
+    onMoveList(board.id, srcIdx, destIdx);
+  }
 
   return (
     <DragDropContext
@@ -277,6 +296,8 @@ export function BoardView({
                   onUpdateTitle={(title) => onUpdateList(list.id, { title })}
                   onUpdateHelpText={(helpText) => onUpdateList(list.id, { helpText })}
                   onArchive={() => onArchiveList(board.id, list.id)}
+                  listTitles={activeLists.map(l => l.title)}
+                  onMoveTo={position => moveVisibleList(index, position)}
                   onCreateCard={(title, beforeCardId) => onCreateCard(list.id, title, beforeCardId)}
                   onQuickEditCard={(card, rect) => setQuickEdit({ cardId: card.id, listId: list.id, rect })}
                   onToggleCardComplete={(card) => onUpdateCard(card.id, { completed: !card.completed })}
