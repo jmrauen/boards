@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
+import { isSafeUrl } from '../utils/links';
 import './MarkdownEditor.css';
 
 interface MarkdownEditorProps {
@@ -48,7 +49,13 @@ export function MarkdownEditor({
       StarterKit.configure({
         underline: false, // kein Markdown-Äquivalent
         heading: { levels: [1, 2, 3] },
-        link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+        link: {
+          openOnClick: false,
+          autolink: true,
+          defaultProtocol: 'https',
+          // Auch App-Links (z. B. minimail:) zulassen, gefährliche Protokolle nicht
+          isAllowedUri: url => isSafeUrl(url),
+        },
       }),
       TaskList,
       TaskItem.configure({ nested: true }),

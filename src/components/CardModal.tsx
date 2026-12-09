@@ -8,6 +8,7 @@ import { AssigneePicker } from './AssigneePicker';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useEscape } from '../utils/useEscape';
 import { labelStyle } from '../utils/color';
+import { isWebUrl, markdownUrlTransform } from '../utils/links';
 import { MarkdownEditor } from './MarkdownEditor';
 import { DueDatePicker } from './DueDatePicker';
 import { dueStatus, dueTone, DUE_LABEL, formatDueLong } from '../utils/dates';
@@ -625,7 +626,26 @@ export function CardModal({
                     title={readOnly ? undefined : 'Klicken zum Bearbeiten'}
                   >
                     <div className="desc-markdown">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{card.description}</ReactMarkdown>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                        urlTransform={markdownUrlTransform}
+                        components={{
+                          // Links öffnen sich in einem neuen Fenster (App-Links
+                          // direkt in der App) und schalten die Beschreibung
+                          // nicht in den Bearbeiten-Modus.
+                          a: ({ href, children }) => (
+                            <a
+                              href={href}
+                              {...(isWebUrl(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              {children}
+                            </a>
+                          ),
+                        }}
+                      >
+                        {card.description}
+                      </ReactMarkdown>
                     </div>
                   </div>
                 ) : readOnly ? (

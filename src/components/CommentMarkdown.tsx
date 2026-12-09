@@ -4,6 +4,7 @@ import type { Assignee } from '../types';
 import { linkMentions, mentionIdFromHref } from '../utils/mentions';
 import { personProfileUrl } from '../utils/ct';
 import { Avatar } from './Avatar';
+import { isWebUrl, markdownUrlTransform } from '../utils/links';
 
 /**
  * Kommentartext als Markdown. Erwähnte Personen („@Name“) erscheinen als Link
@@ -13,13 +14,14 @@ export function CommentMarkdown({ body, mentions }: { body: string; mentions?: A
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
+      urlTransform={markdownUrlTransform}
       components={{
         a: ({ href, children }) => {
           const id = mentionIdFromHref(href);
           const person = id != null ? mentions?.find(m => m.id === id) : undefined;
           if (!person) {
             return (
-              <a href={href} target="_blank" rel="noopener noreferrer">
+              <a href={href} {...(isWebUrl(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 {children}
               </a>
             );
