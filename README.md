@@ -6,6 +6,8 @@ von ChurchTools.
 
 ## Screenshots
 
+![Board mit Hintergrundbild](docs/screenshots/board-hamburg.png)
+
 | Startseite mit „Meine Aufgaben“ | Board |
 |---|---|
 | ![Startseite](docs/screenshots/startseite.png) | ![Board](docs/screenshots/board.png) |
@@ -14,7 +16,8 @@ von ChurchTools.
 |---|---|
 | ![Karte](docs/screenshots/karte.png) | <img src="docs/screenshots/mobil.png" alt="Mobile Ansicht" width="260"> |
 
-Alle Namen und Inhalte sind erfundene Demo-Daten.
+Alle Namen und Inhalte sind erfundene Demo-Daten. Hintergrundbild Speicherstadt:
+Claudio Testa, [CC0 via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hafen_City_(Unsplash).jpg).
 
 ## Features
 

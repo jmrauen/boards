@@ -68,6 +68,8 @@ interface BoardSpec {
   background: string;
   starred?: boolean;
   groupName?: string;
+  backgroundImage?: string;
+  backgroundPosition?: string;
   labels: Label[];
   lists: ListSpec[];
   /** Index der Liste, in die abgehakte Karten wandern. */
@@ -145,8 +147,8 @@ function addBoard(state: AppState, spec: BoardSpec, createdDaysAgo: number): voi
     starred: spec.starred ?? false,
     createdAt: at(-createdDaysAgo, 9),
     labels: spec.labels,
-    backgroundImage: null,
-    backgroundPosition: null,
+    backgroundImage: spec.backgroundImage ?? null,
+    backgroundPosition: spec.backgroundPosition ?? null,
     completedListId: spec.completedList === undefined ? null : listOrder[spec.completedList],
     wikiCategoryId: null,
     groupId: spec.groupName ? 100 + counter : null,
@@ -331,6 +333,67 @@ export function buildDemoState(): AppState {
       ],
     },
     20
+  );
+
+  addBoard(
+    state,
+    {
+      title: 'Gemeindeausflug Hamburg',
+      background: '#1d4f91',
+      starred: true,
+      // Speicherstadt mit Wasserschloss, Foto: Claudio Testa, CC0 (Wikimedia Commons)
+      backgroundImage:
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Hafen_City_%28Unsplash%29.jpg/1920px-Hafen_City_%28Unsplash%29.jpg',
+      backgroundPosition: '50% 60%',
+      labels: [
+        label('hh1', 'Programm', '#00c2e0'),
+        label('hh2', 'Anreise', '#0079bf'),
+        label('hh3', 'Essen', '#ff9f1a'),
+        label('hh4', 'Kosten', '#61bd4f'),
+      ],
+      completedList: 3,
+      lists: [
+        {
+          title: 'Ideen',
+          cards: [
+            { title: 'Hafenrundfahrt ab Landungsbrücken', labels: ['Programm'] },
+            { title: 'Führung durch die Speicherstadt', labels: ['Programm'], assignees: [TOBIAS] },
+            { title: 'Plaza der Elbphilharmonie', labels: ['Programm'] },
+          ],
+        },
+        {
+          title: 'Organisation',
+          cards: [
+            {
+              title: 'Gruppenticket HVV',
+              labels: ['Anreise', 'Kosten'],
+              due: 12,
+              assignees: [ANNA],
+              checklists: [
+                {
+                  title: 'Anmeldungen',
+                  items: [
+                    ['Liste im Gottesdienst auslegen', true, ANNA],
+                    ['Teilnehmerzahl melden', false, ANNA],
+                    ['Tickets kaufen', false, DAVID],
+                  ],
+                },
+              ],
+            },
+            { title: 'Mittagessen im Portugiesenviertel reservieren', labels: ['Essen'], due: 9, assignees: [LEA] },
+          ],
+        },
+        {
+          title: 'Am Tag selbst',
+          cards: [
+            { title: 'Treffpunkt: Bahnhof Harburg, 9:30 Uhr', labels: ['Anreise'], due: 19 },
+            { title: 'Andacht am Michel', labels: ['Programm'], due: 19, assignees: [JONAS] },
+          ],
+        },
+        { title: 'Erledigt', cards: [{ title: 'Termin abstimmen', completed: true, assignees: [ANNA] }] },
+      ],
+    },
+    5
   );
 
   addBoard(
