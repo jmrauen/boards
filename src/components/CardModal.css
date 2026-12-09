@@ -1132,6 +1132,44 @@ img.avatar {
   color: #172b4d;
 }
 
+.cm-aside-header {
+  gap: 8px;
+}
+
+.cm-aside-title {
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Schalter „Details“: Aktivitäten ein-/ausblenden */
+.cm-details-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5e6c84;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cm-details-toggle:hover {
+  background: #f1f2f4;
+  color: #172b4d;
+}
+
+.cm-details-toggle.active {
+  background: #e9f2ff;
+  border-color: #cce0ff;
+  color: #0c66e4;
+}
+
 .cm-comment-composer {
   margin-bottom: 14px;
 }

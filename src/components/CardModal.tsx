@@ -76,6 +76,16 @@ type ChipPopover = null | 'add' | 'labels' | 'date' | 'duePill' | 'checklist';
 /** Muss zur Dauer von cm-modal-out in CardModal.css passen. */
 const CLOSE_ANIMATION_MS = 150;
 
+const SHOW_DETAILS_KEY = 'boards-card-show-details';
+
+function readShowDetails(): boolean {
+  try {
+    return localStorage.getItem(SHOW_DETAILS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function CardModal({
   card,
   readOnly = false,
@@ -214,6 +224,18 @@ export function CardModal({
     return [synthetic];
   }, [card.activity, card.createdAt, card.id, listTitle]);
 
+  // Aktivitäten („Details“) sind standardmäßig ausgeblendet; die Wahl merkt sich der Browser.
+  const [showDetails, setShowDetailsState] = useState(() => readShowDetails());
+  const setShowDetails = (v: boolean) => {
+    setShowDetailsState(v);
+    try {
+      if (v) localStorage.setItem(SHOW_DETAILS_KEY, '1');
+      else localStorage.removeItem(SHOW_DETAILS_KEY);
+    } catch {
+      /* privater Modus */
+    }
+  };
+
   // Comments + activity, newest first.
   const feed = useMemo(() => {
     type Entry =
@@ -221,11 +243,13 @@ export function CardModal({
       | { kind: 'activity'; ts: string; activity: CardActivity };
     const items: Entry[] = [
       ...comments.map(c => ({ kind: 'comment' as const, ts: c.createdAt, comment: c })),
-      ...activity.map(a => ({ kind: 'activity' as const, ts: a.createdAt, activity: a })),
+      ...(showDetails
+        ? activity.map(a => ({ kind: 'activity' as const, ts: a.createdAt, activity: a }))
+        : []),
     ];
     items.sort((a, b) => b.ts.localeCompare(a.ts));
     return items;
-  }, [comments, activity]);
+  }, [comments, activity, showDetails]);
 
   const handleChecklistDragEnd = (result: DropResult) => {
     const { source, destination, type } = result;
@@ -719,6 +743,24 @@ export function CardModal({
                   </svg>{' '}
                   Kommentare und Aktivität
                 </h4>
+                <button
+                  className={`cm-details-toggle${showDetails ? ' active' : ''}`}
+                  onClick={() => setShowDetails(!showDetails)}
+                  aria-pressed={showDetails}
+                  title={showDetails ? 'Details ausblenden: nur Kommentare zeigen' : 'Details anzeigen: auch Aktivitäten (Verschieben, Änderungen …)'}
+                >
+                  {showDetails ? (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17.94 17.94A10.1 10.1 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19M1 1l22 22" />
+                    </svg>
+                  )}
+                  Details
+                </button>
               </div>
 
               {/* Comment composer */}
@@ -840,7 +882,9 @@ export function CardModal({
                     );
                   })}
                 {feed.length === 0 && (
-                  <div className="cm-feed-empty">Noch keine Aktivität.</div>
+                  <div className="cm-feed-empty">
+                    {showDetails ? 'Noch keine Aktivität.' : 'Noch keine Kommentare.'}
+                  </div>
                 )}
               </div>
             </aside>
