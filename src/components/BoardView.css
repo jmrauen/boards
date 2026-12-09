@@ -13,8 +13,18 @@
 .lists-container {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  /* Abstand per margin statt gap: die Drag-&-Drop-Bibliothek kennt kein gap
+     und würde beim Ziehen einer Liste sonst die anderen verrutschen lassen. */
   min-height: 100%;
+  /* So breit wie alle Listen zusammen, nicht nur wie der sichtbare Bereich.
+     Sonst hält die Bibliothek bei gescrolltem Board die Listen für unsichtbar
+     und lässt sie beim Aufnehmen einer Liste in die Lücke rutschen. */
+  width: max-content;
+  min-width: 100%;
+}
+
+.lists-container > .list-column {
+  margin-right: 12px;
 }
 
 .add-list-wrapper {

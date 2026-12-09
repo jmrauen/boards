@@ -141,8 +141,8 @@
     scroll-snap-type: none;
   }
 
-  .lists-container {
-    gap: 10px;
+  .lists-container > .list-column {
+    margin-right: 10px;
   }
 
   .list-column,
