@@ -28,6 +28,7 @@ import { useSystemFontScale } from './utils/useSystemFontScale';
 import { useDocumentTitle } from './utils/useDocumentTitle';
 import { getNotifyByMail, sendAssignmentMail, sendMentionMail } from './utils/assignMail';
 import type { Assignee } from './types';
+import { collectPersonImages, PersonImagesContext } from './utils/personImages';
 import { boardHash, parseHash, resolveBoardId, resolveCardId, urlWithHash } from './utils/boardLinks';
 import './App.css';
 // Zuletzt laden, damit die mobilen Regeln gleich spezifische Desktop-Regeln überschreiben.
@@ -318,6 +319,12 @@ function App() {
   useLockPageScroll(!!user && loaded);
   useDocumentTitle(currentBoard ? (showReport ? `Bericht ${currentBoard.title}` : currentBoard.title) : null);
 
+  // Bekannte Profilbilder je Person, falls eine gespeicherte Kopie keins hat
+  const personImages = useMemo(
+    () => collectPersonImages(state, user ? [user] : []),
+    [state, user]
+  );
+
   if (!user || !loaded) {
     return (
       <div className="ct-loading">
@@ -407,6 +414,7 @@ function App() {
   };
 
   return (
+    <PersonImagesContext.Provider value={personImages}>
     <div ref={appRef} className="app" style={currentBoard ? boardBackgroundStyle(currentBoard) : undefined}>
       {ctError && (
         <div className="ct-error-banner">
@@ -566,6 +574,7 @@ function App() {
         </div>
       )}
     </div>
+    </PersonImagesContext.Provider>
   );
 }
 

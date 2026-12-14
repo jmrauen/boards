@@ -15,6 +15,7 @@ import { DueDatePicker } from './DueDatePicker';
 import { dueStatus, dueTone, DUE_LABEL, formatDueLong } from '../utils/dates';
 import { LabelPicker } from './LabelPicker';
 import { Avatar } from './Avatar';
+import { usePersonImage } from '../utils/personImages';
 import { Portal } from './Portal';
 import { AttachmentsSection } from './AttachmentsSection';
 import { MentionTextarea } from './MentionTextarea';
@@ -887,7 +888,7 @@ export function CardModal({
                       const isEditing = editingComment === c.id;
                       return (
                         <div key={c.id} className="cm-feed-item">
-                          <CommentAvatar name={c.authorName} imageUrl={c.authorImageUrl} />
+                          <CommentAvatar name={c.authorName} personId={c.authorId} imageUrl={c.authorImageUrl} />
                           <div className="cm-feed-body">
                             <div className="cm-feed-meta">
                               <strong>{c.authorName}</strong>
@@ -953,7 +954,7 @@ export function CardModal({
                     const a = item.activity;
                     return (
                       <div key={a.id} className="cm-feed-item activity">
-                        <CommentAvatar name={a.actorName} imageUrl={a.actorImageUrl} />
+                        <CommentAvatar name={a.actorName} personId={a.actorId} imageUrl={a.actorImageUrl} />
                         <div className="cm-feed-body">
                           <div className="cm-activity-line">
                             <strong>{a.actorName}</strong> {a.message}
@@ -1009,7 +1010,16 @@ export function CardModal({
   );
 }
 
-function CommentAvatar({ name, imageUrl }: { name: string; imageUrl?: string | null }) {
+function CommentAvatar({
+  name,
+  personId,
+  imageUrl: ownImageUrl,
+}: {
+  name: string;
+  personId?: number | null;
+  imageUrl?: string | null;
+}) {
+  const imageUrl = usePersonImage({ id: personId, imageUrl: ownImageUrl ?? null });
   const [imgFailed, setImgFailed] = useState(false);
   const parts = name.trim().split(/\s+/);
   const initials = ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
