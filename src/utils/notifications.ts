@@ -104,7 +104,7 @@ export function scanDueCards(
   const out: DueScanResult[] = [];
 
   for (const card of Object.values(state.cards)) {
-    if (card.archived) continue;
+    if (card.archived || card.completed) continue;
     if (!card.dueDate) continue;
     if (!card.assignees.some(a => a.id === userId)) continue;
 
@@ -230,13 +230,17 @@ export function isDuplicate(
   return existing.some(n => !n.read && dedupKey(n) === key);
 }
 
-/** Drop notifications that point at cards/boards which no longer exist. */
+/** Drop notifications that point at cards/boards which no longer exist, and
+ *  Fälligkeits-Meldungen zu Karten, die inzwischen erledigt oder archiviert sind. */
 export function pruneStale(
   notifications: Notification[],
   state: AppState
 ): Notification[] {
   return notifications.filter(n => {
-    return Boolean(state.boards[n.boardId]) && Boolean(state.cards[n.cardId]);
+    const card = state.cards[n.cardId];
+    if (!state.boards[n.boardId] || !card) return false;
+    if (n.type === 'due' && (card.completed || card.archived)) return false;
+    return true;
   });
 }
 
