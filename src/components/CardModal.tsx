@@ -14,8 +14,8 @@ import { MarkdownEditor } from './MarkdownEditor';
 import { DueDatePicker } from './DueDatePicker';
 import { dueStatus, dueTone, DUE_LABEL, formatDueLong } from '../utils/dates';
 import { LabelPicker } from './LabelPicker';
-import { Avatar } from './Avatar';
-import { usePersonImage } from '../utils/personImages';
+import { Avatar, PersonAvatar } from './Avatar';
+import { usePersonImages } from '../utils/personImages';
 import { Portal } from './Portal';
 import { AttachmentsSection } from './AttachmentsSection';
 import { MentionTextarea } from './MentionTextarea';
@@ -1019,21 +1019,10 @@ function CommentAvatar({
   personId?: number | null;
   imageUrl?: string | null;
 }) {
-  const imageUrl = usePersonImage({ id: personId, imageUrl: ownImageUrl ?? null });
-  const [imgFailed, setImgFailed] = useState(false);
+  const urls = usePersonImages({ id: personId, imageUrl: ownImageUrl ?? null });
   const parts = name.trim().split(/\s+/);
   const initials = ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-  if (imageUrl && !imgFailed) {
-    return (
-      <img
-        className="avatar"
-        src={imageUrl}
-        alt={name}
-        onError={() => setImgFailed(true)}
-      />
-    );
-  }
-  return <span className="avatar avatar-initials">{initials}</span>;
+  return <PersonAvatar urls={urls} alt={name} initials={initials} />;
 }
 
 
