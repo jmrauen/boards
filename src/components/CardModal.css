@@ -632,6 +632,8 @@ img.avatar {
   display: flex;
   flex-direction: column;
   max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .assignee-search {
@@ -666,6 +668,14 @@ img.avatar {
   gap: 2px;
   overflow-y: auto;
   max-height: 240px;
+  /* Nicht zusammenquetschen: bei wenig Platz scrollt der ganze Dialog */
+  flex: 0 0 auto;
+}
+
+/* Die letzte Liste (Suche / Zugriff) nimmt den restlichen Platz */
+.assignee-list:last-child {
+  flex: 1 1 auto;
+  min-height: 120px;
 }
 
 .assignee-row-btn {
