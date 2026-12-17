@@ -3,11 +3,12 @@ import { churchtoolsClient, KEY, isCtReady } from './ct';
 import type { Assignee } from '../types';
 
 /*
- * Wer hat Zugriff auf ein Board? Jedes Board ist eine CustomDataCategory; wer
- * das Recht „view custom data“ für diese Kategorie (oder für alle, -1) hat,
- * sieht das Board. ChurchTools liefert die Personen zu einem Recht nur an
- * User mit „Personen administrieren“. Für alle anderen bleibt die zuletzt
- * gespeicherte Liste am Board (`board.accessPersons`).
+ * Wer hat Zugriff auf ein Board? Jedes Board ist eine CustomDataCategory.
+ * Sehen darf es, wer beides hat: das Recht, die Boards-App zu öffnen („view“),
+ * und „view custom data“ für diese Kategorie (oder für alle, -1).
+ * ChurchTools liefert die Personen zu einem Recht nur an User mit „Personen
+ * administrieren“. Für alle anderen bleibt die zuletzt gespeicherte Liste am
+ * Board (`board.accessPersons`).
  */
 
 function unwrap<T>(raw: unknown): T {
@@ -15,25 +16,36 @@ function unwrap<T>(raw: unknown): T {
   return raw as T;
 }
 
-let viewAuthId: Promise<number | null> | null = null;
+interface AuthIds {
+  /** „view“: App öffnen (ohne Auswahl). */
+  view: number;
+  /** „view custom data“: Daten einer Kategorie sehen. */
+  viewData: number;
+}
 
-/** authId des Rechts „boards: view custom data“; null ohne Leserecht auf die Definitionen. */
-function loadViewAuthId(): Promise<number | null> {
-  viewAuthId ??= churchtoolsClient
+let authIds: Promise<AuthIds | null> | null = null;
+
+/** authIds der beiden Rechte; null ohne Leserecht auf die Definitionen. */
+function loadAuthIds(): Promise<AuthIds | null> {
+  authIds ??= churchtoolsClient
     .get<unknown>('/permissions/definitions', { scope: 'global' })
     .then(raw => {
       const res = unwrap<{ modules?: { key: string; permissions?: { authId: number; key: string }[] }[] }>(raw);
-      const mod = res?.modules?.find(m => m.key === KEY);
-      return mod?.permissions?.find(p => p.key === 'view custom data')?.authId ?? null;
+      const perms = res?.modules?.find(m => m.key === KEY)?.permissions ?? [];
+      const view = perms.find(p => p.key === 'view')?.authId;
+      const viewData = perms.find(p => p.key === 'view custom data')?.authId;
+      return view != null && viewData != null ? { view, viewData } : null;
     })
     .catch(() => null);
-  return viewAuthId;
+  return authIds;
 }
 
-async function personIdsWith(authId: number, dataId: number): Promise<number[]> {
-  const raw = await churchtoolsClient.get<unknown>(`/permissions/global/auths/${authId}/persons`, {
-    data_id: dataId,
-  });
+/** Personen mit einem Recht; `dataId` nur bei Rechten mit Auswahl (Kategorien). */
+async function personIdsWith(authId: number, dataId?: number): Promise<number[]> {
+  const raw = await churchtoolsClient.get<unknown>(
+    `/permissions/global/auths/${authId}/persons`,
+    dataId === undefined ? {} : { data_id: dataId }
+  );
   const res = unwrap<{ selections?: { personIds?: number[] }[] }>(raw);
   return (res?.selections ?? []).flatMap(s => s.personIds ?? []);
 }
@@ -72,14 +84,17 @@ async function personsByIds(ids: number[]): Promise<Assignee[]> {
  */
 export async function loadBoardAccessPersons(categoryId: number): Promise<Assignee[] | null> {
   if (!isCtReady()) return null;
-  const authId = await loadViewAuthId();
-  if (authId == null) return null;
+  const auth = await loadAuthIds();
+  if (!auth) return null;
   try {
-    const [direct, all] = await Promise.all([
-      personIdsWith(authId, categoryId),
-      personIdsWith(authId, -1),
+    const [canOpen, direct, all] = await Promise.all([
+      personIdsWith(auth.view),
+      personIdsWith(auth.viewData, categoryId),
+      personIdsWith(auth.viewData, -1),
     ]);
-    const ids = [...new Set([...direct, ...all])];
+    // Beide Rechte nötig: App öffnen UND Daten dieses Boards sehen
+    const open = new Set(canOpen);
+    const ids = [...new Set([...direct, ...all])].filter(id => open.has(id));
     const persons = await personsByIds(ids);
     return persons.sort((a, b) =>
       `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, 'de')
