@@ -110,6 +110,7 @@ function migrate(state: AppState): AppState {
       groupName: b.groupName ?? null,
       showCardCovers: b.showCardCovers ?? true,
       checklistTemplates: Array.isArray(b.checklistTemplates) ? b.checklistTemplates : [],
+      accessPersons: Array.isArray(b.accessPersons) ? b.accessPersons : null,
     };
   }
 

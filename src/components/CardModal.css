@@ -703,6 +703,12 @@ img.avatar {
   text-overflow: ellipsis;
 }
 
+.assignee-no-access {
+  font-size: 12px;
+  color: #ae2a19;
+  white-space: nowrap;
+}
+
 .assignee-row-btn .check {
   color: #36b37e;
   font-weight: 700;

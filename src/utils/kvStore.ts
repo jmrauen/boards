@@ -293,6 +293,7 @@ function normalizeBoard(b: Partial<Board> & { id: string; title: string }): Boar
     groupName: b.groupName ?? null,
     showCardCovers: b.showCardCovers ?? true,
     checklistTemplates: Array.isArray(b.checklistTemplates) ? b.checklistTemplates : [],
+    accessPersons: Array.isArray(b.accessPersons) ? b.accessPersons : null,
   };
 }
 

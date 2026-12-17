@@ -29,6 +29,7 @@ import { useDocumentTitle } from './utils/useDocumentTitle';
 import { getNotifyByMail, sendAssignmentMail, sendMentionMail } from './utils/assignMail';
 import type { Assignee } from './types';
 import { collectPersonImages, PersonImagesContext } from './utils/personImages';
+import { BoardAccessContext, loadBoardAccessPersons, samePersons } from './utils/boardAccess';
 import { boardHash, parseHash, resolveBoardId, resolveCardId, urlWithHash } from './utils/boardLinks';
 import './App.css';
 // Zuletzt laden, damit die mobilen Regeln gleich spezifische Desktop-Regeln überschreiben.
@@ -193,6 +194,33 @@ function App() {
   }, [permissions, state.boards, categoryKey]);
   useEffect(() => setReadOnlyBoards(readOnlyBoardIds), [readOnlyBoardIds]);
   const currentReadOnly = !!currentBoard && readOnlyBoardIds.has(currentBoard.id);
+
+  // ── Zugriff ─────────────────────────────────────────────────────────
+  // Wer das Board sehen darf, lässt sich nur mit „Personen administrieren“
+  // lesen. Dann die Liste am Board speichern, damit sie auch alle anderen haben.
+  const [liveAccess, setLiveAccess] = useState<{ boardId: string; persons: Assignee[] } | null>(null);
+  const currentBoardKey = currentBoard?.id ?? null;
+  const currentCategory = currentBoardKey ? boardCategoryId(currentBoardKey) : null;
+  useEffect(() => {
+    if (!loaded || !currentBoardKey || currentCategory == null) return;
+    let alive = true;
+    loadBoardAccessPersons(currentCategory).then(persons => {
+      if (!alive || !persons) return;
+      setLiveAccess({ boardId: currentBoardKey, persons });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [loaded, currentBoardKey, currentCategory]);
+  const storedAccess = currentBoard?.accessPersons ?? null;
+  useEffect(() => {
+    if (!liveAccess || currentReadOnly || liveAccess.boardId !== currentBoardKey) return;
+    if (!samePersons(liveAccess.persons, storedAccess)) {
+      updateBoard(liveAccess.boardId, { accessPersons: liveAccess.persons });
+    }
+  }, [liveAccess, storedAccess, currentBoardKey, currentReadOnly, updateBoard]);
+  const boardAccess =
+    liveAccess && liveAccess.boardId === currentBoardKey ? liveAccess.persons : storedAccess;
   /** Boards anlegen = Kategorie anlegen. Ohne lesbare Rechte: erlaubt wie bisher. */
   const canCreateBoard = !permissions || permissions['create custom category'] === true;
   const guardedCreateBoard = (options: NewBoardOptions): string => {
@@ -415,6 +443,7 @@ function App() {
 
   return (
     <PersonImagesContext.Provider value={personImages}>
+    <BoardAccessContext.Provider value={boardAccess}>
     <div ref={appRef} className="app" style={currentBoard ? boardBackgroundStyle(currentBoard) : undefined}>
       {ctError && (
         <div className="ct-error-banner">
@@ -574,6 +603,7 @@ function App() {
         </div>
       )}
     </div>
+    </BoardAccessContext.Provider>
     </PersonImagesContext.Provider>
   );
 }

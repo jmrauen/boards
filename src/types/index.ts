@@ -145,6 +145,11 @@ export interface Board {
   showCardCovers?: boolean;
   /** Vorlagen, aus denen sich Checklisten anlegen lassen. */
   checklistTemplates?: ChecklistTemplate[];
+  /**
+   * Personen mit Zugriff auf das Board (Recht „view custom data“), zuletzt
+   * ermittelt von jemandem mit „Personen administrieren“. null = unbekannt.
+   */
+  accessPersons?: Assignee[] | null;
 }
 
 export type NotificationType = 'assigned' | 'due' | 'changed' | 'mention';

@@ -7,6 +7,8 @@ import { getNotifyByMail, setNotifyByMail } from '../utils/assignMail';
 import { isCtReady } from '../utils/ct';
 import { useFloatingPosition } from '../utils/useFloatingPosition';
 import { Portal } from './Portal';
+import { useBoardAccess } from '../utils/boardAccess';
+import { normalize } from '../utils/search';
 
 interface AssigneePickerProps {
   selected: Assignee[];
@@ -45,9 +47,12 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
 
   const toggle = (p: Assignee) => onToggle(p);
 
+  // Ist bekannt, wer das Board sehen darf, kommen nur diese Personen in Frage.
+  const access = useBoardAccess();
+
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
-    if (query.trim().length < 2) {
+    if (access || query.trim().length < 2) {
       setResults([]);
       setLoading(false);
       return;
@@ -62,10 +67,22 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [query]);
+  }, [query, access]);
 
   const isSelected = (id: number) => selected.some(s => s.id === id);
-  const recentSuggestions = recent.filter(p => !isSelected(p.id));
+  const hasAccess = (id: number) => !access || access.some(p => p.id === id);
+  const recentSuggestions = recent.filter(p => !isSelected(p.id) && hasAccess(p.id));
+  const q = normalize(query.trim());
+  const accessMatches = access
+    ? access.filter(
+        p =>
+          !isSelected(p.id) &&
+          (q
+            ? normalize(`${p.firstName} ${p.lastName}`).includes(q) ||
+              normalize(`${p.lastName} ${p.firstName}`).includes(q)
+            : !recentSuggestions.some(r => r.id === p.id))
+      )
+    : [];
 
   const popover = (
     <div ref={rootRef} className={`assignee-popover ${anchorRef ? 'floating' : ''}`} style={floatStyle}>
@@ -109,6 +126,11 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
               >
                 <Avatar person={p} />
                 <span className="assignee-name">{p.firstName} {p.lastName}</span>
+                {!hasAccess(p.id) && (
+                  <span className="assignee-no-access" title="Hat keinen Zugriff auf dieses Board">
+                    kein Zugriff
+                  </span>
+                )}
                 <span className="check">✓</span>
               </button>
             ))}
@@ -116,7 +138,7 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
         </>
       )}
 
-      {query.trim().length < 2 && recentSuggestions.length > 0 && (
+      {(access ? !q : query.trim().length < 2) && recentSuggestions.length > 0 && (
         <>
           <div className="assignee-section-label">Zuletzt zugewiesen</div>
           <div className="assignee-list">
@@ -130,6 +152,28 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
         </>
       )}
 
+      {access ? (
+        <>
+          <div className="assignee-section-label">
+            {q ? 'Suchergebnisse' : `Zugriff auf dieses Board (${access.length})`}
+          </div>
+          <div className="assignee-list">
+            {accessMatches.length === 0 ? (
+              <div className="assignee-empty">
+                {q ? 'Niemand mit Zugriff auf dieses Board' : 'Keine weiteren Personen'}
+              </div>
+            ) : (
+              accessMatches.map(p => (
+                <button key={p.id} className="assignee-row-btn" onClick={() => toggle(p)}>
+                  <Avatar person={p} />
+                  <span className="assignee-name">{p.firstName} {p.lastName}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </>
+      ) : (
+      <>
       <div className="assignee-section-label">
         {query.trim().length < 2 ? 'Suche' : loading ? 'Lädt…' : 'Suchergebnisse'}
       </div>
@@ -153,6 +197,8 @@ export function AssigneePicker({ selected, onToggle, onClose, anchorRef, recent 
             ))
         )}
       </div>
+      </>
+      )}
 
     </div>
   );
