@@ -3,6 +3,7 @@ import type { Assignee } from '../types';
 import { searchPersons } from '../utils/persons';
 import { Avatar } from './Avatar';
 import { fullName } from '../utils/mentions';
+import { useBoardAccess } from '../utils/boardAccess';
 import './MentionTextarea.css';
 
 /*
@@ -52,19 +53,31 @@ export function MentionTextarea({
   }, [suggestions]);
   const suggestionKey = suggestions.map(p => p.id).join(',');
 
+  // Ist bekannt, wer das Board sehen darf, nur diese Personen vorschlagen:
+  // Andere könnten den Link in der Erwähnungs-Mail nicht öffnen.
+  const access = useBoardAccess();
+  const accessRef = useRef(access);
+  useEffect(() => {
+    accessRef.current = access;
+  }, [access]);
+  const accessKey = access ? access.map(p => p.id).join(',') : '';
+
   // Vorschläge: zuerst bekannte Personen, dann Suche in ChurchTools
   useEffect(() => {
     if (!query) return;
     const q = query.text.toLowerCase();
-    const local = [...suggestionsRef.current]
+    const allowed = accessRef.current;
+    const ok = (p: Assignee) => !allowed || allowed.some(a => a.id === p.id);
+    const local = [...suggestionsRef.current, ...(allowed ?? [])]
       .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
-      .filter(p => fullName(p).toLowerCase().includes(q));
+      .filter(p => ok(p) && fullName(p).toLowerCase().includes(q));
     // Zuerst sofort die bekannten zeigen, Suchergebnisse anhängen
     let cancelled = false;
     const t = window.setTimeout(() => {
-      setResults(local.slice(0, 6));
+      setResults(local.slice(0, allowed ? 8 : 6));
       setActive(0);
-      if (q.length < 2) return;
+      // Mit Zugriffsliste ist sie vollständig, keine Suche in ChurchTools nötig
+      if (allowed || q.length < 2) return;
       searchPersons(query.text, 8).then(found => {
         if (cancelled) return;
         const merged = [...local, ...found].filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i);
@@ -75,7 +88,7 @@ export function MentionTextarea({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [query, suggestionKey]);
+  }, [query, suggestionKey, accessKey]);
 
   const detect = (text: string, caret: number) => {
     const m = TRIGGER.exec(text.slice(0, caret));
