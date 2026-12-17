@@ -666,16 +666,9 @@ img.avatar {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  overflow-y: auto;
-  max-height: 240px;
-  /* Nicht zusammenquetschen: bei wenig Platz scrollt der ganze Dialog */
+  /* Kein eigener Scrollbereich: Es scrollt nur der ganze Dialog. Verschachtelte
+     Scrollbereiche schnitten das Ende der Liste ab. */
   flex: 0 0 auto;
-}
-
-/* Die letzte Liste (Suche / Zugriff) nimmt den restlichen Platz */
-.assignee-list:last-child {
-  flex: 1 1 auto;
-  min-height: 120px;
 }
 
 .assignee-row-btn {

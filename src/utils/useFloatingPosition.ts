@@ -67,12 +67,18 @@ export function useFloatingPosition(
     // Inhalt kann nachladen (Suchergebnisse) → bei Größenänderung neu setzen
     const ro = new ResizeObserver(place);
     if (rootRef.current) ro.observe(rootRef.current);
+    // Scrollen im Popover selbst nicht beachten: Das Messen der Höhe setzt
+    // sonst seine Scroll-Position zurück, und das Ende bleibt unerreichbar.
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && rootRef.current?.contains(e.target)) return;
+      place();
+    };
     window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [anchorRef, rootRef]);
 
