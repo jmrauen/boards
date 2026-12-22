@@ -324,6 +324,7 @@ export function MyTodos({ state, userId, onOpenCard, onCompleteCard, onToggleChe
                           title={label ?? undefined}
                         >
                           {formatDueShort(t.card.dueDate)}
+                          {t.card.recurrence && ' ↻'}
                         </span>
                       )}
                       <TodoLabels labels={t.labels} />

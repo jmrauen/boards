@@ -786,6 +786,11 @@ img.avatar {
   margin-left: 4px;
 }
 
+.due-recurrence {
+  font-size: 13px;
+  color: #44546f;
+}
+
 .due-tag.due-red { background: #c9372c; color: white; }
 .due-tag.due-yellow { background: #f5cd47; color: #172b4d; }
 .due-tag.due-green { background: #1f845a; color: white; }

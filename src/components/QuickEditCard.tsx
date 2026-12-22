@@ -212,6 +212,8 @@ export function QuickEditCard({
                   <DueDatePicker
                     value={card.dueDate}
                     onChange={dueDate => onUpdate({ dueDate })}
+                    recurrence={card.recurrence}
+                    onRecurrenceChange={onUpdate}
                     onClose={() => setPanel(null)}
                   />
                 )}

@@ -163,6 +163,88 @@
   color: #ae2e24;
 }
 
+/* ── Wiederholung ─────────────────────────────────────────── */
+.due-picker-repeat {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #dcdfe4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.due-picker-repeat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #44546f;
+}
+
+.due-picker-select,
+.due-picker-every {
+  padding: 4px 6px;
+  border: 1px solid #b7bec9;
+  border-radius: 4px;
+  background: white;
+  color: #172b4d;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.due-picker-repeat > .due-picker-select {
+  width: 100%;
+}
+
+.due-picker-every {
+  width: 52px;
+}
+
+.due-picker-repeat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.due-picker-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.due-picker-weekdays button {
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background: #f1f2f4;
+  color: #172b4d;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.due-picker-weekdays button:hover {
+  background: #dcdfe4;
+}
+
+.due-picker-weekdays button.on {
+  background: #0c66e4;
+  color: white;
+}
+
+.due-picker-repeat-hint {
+  margin: 0;
+  font-size: 12px;
+  color: #626f86;
+}
+
+.due-picker-select:focus-visible,
+.due-picker-every:focus-visible,
+.due-picker-weekdays button:focus-visible {
+  outline: 2px solid #0c66e4;
+  outline-offset: 1px;
+}
+
 @keyframes due-picker-in {
   from { opacity: 0; transform: translateY(-4px); }
 }

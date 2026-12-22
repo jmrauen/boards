@@ -91,6 +91,24 @@ export interface CardAttachment {
   authorName?: string;
 }
 
+export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
+
+/**
+ * Wiederkehrende Fälligkeit. Beim Abhaken bekommt die Karte das nächste Datum
+ * und ist wieder offen. Wochentage: 0 = Montag … 6 = Sonntag.
+ */
+export type Recurrence =
+  /** Feste Frist ab dem Tag der Erledigung, z. B. 2 Wochen danach. */
+  | { kind: 'afterCompletion'; every: number; unit: RecurrenceUnit }
+  /** Fester Rhythmus ab dem bisherigen Fälligkeitsdatum, z. B. alle 3 Monate. */
+  | { kind: 'interval'; every: number; unit: RecurrenceUnit }
+  /** An bestimmten Wochentagen, jede bzw. jede n-te Woche. */
+  | { kind: 'weekly'; every: number; weekdays: number[] }
+  /** Fester Tag im Monat (1–31, -1 = letzter Tag), jeden bzw. jeden n-ten Monat. */
+  | { kind: 'monthDay'; every: number; day: number }
+  /** n-ter Wochentag im Monat (1–4, -1 = letzter), z. B. jeden 1. Montag. */
+  | { kind: 'monthWeekday'; every: number; week: number; weekday: number };
+
 export interface Card {
   id: string;
   title: string;
@@ -99,6 +117,8 @@ export interface Card {
   labelIds: string[];
   checklists: Checklist[];
   dueDate: string | null;
+  /** Wiederholung der Fälligkeit; fehlt/null = einmalig. */
+  recurrence?: Recurrence | null;
   assignees: Assignee[];
   archived: boolean;
   /** Als erledigt abgehakt (Haken auf der Karte). Optional für ältere Daten. */

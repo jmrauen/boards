@@ -9,6 +9,7 @@ import './CardItem.css';
 /** Geräte ohne Hover (Touch) oder schmale Bildschirme: keine Schnellbearbeitung. */
 const TOUCH_OR_NARROW = '(hover: none), (max-width: 640px)';
 import { dueStatus, dueTone, DUE_LABEL, formatDueShort } from '../utils/dates';
+import { describeRecurrence } from '../utils/recurrence';
 
 interface CardItemProps {
   card: Card;
@@ -171,9 +172,13 @@ export function CardItem({ card, index, boardLabels, showCover = true, readOnly 
                 {card.dueDate && (
                   <span
                     className={`badge due-badge due-${dueTone(dueStatus(card.dueDate, card.completed))}`}
-                    title={DUE_LABEL[dueStatus(card.dueDate, card.completed)] ?? 'Fällig'}
+                    title={[
+                      DUE_LABEL[dueStatus(card.dueDate, card.completed)] ?? 'Fällig',
+                      card.recurrence ? `Wiederholung: ${describeRecurrence(card.recurrence)}` : '',
+                    ].filter(Boolean).join(' · ')}
                   >
                     🕐 {formatDueShort(card.dueDate)}
+                    {card.recurrence && <span className="due-repeat" aria-label="wiederkehrend"> ↻</span>}
                   </span>
                 )}
               </div>

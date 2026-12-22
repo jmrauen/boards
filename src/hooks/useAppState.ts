@@ -15,6 +15,8 @@ import type {
   NotificationType,
 } from '../types';
 import { DEFAULT_LABELS } from '../types';
+import { describeRecurrence, isValidRecurrence, nextDueDate } from '../utils/recurrence';
+import { today } from '../utils/dates';
 import { loadState, saveState, pollChanges } from '../utils/storage';
 
 /** Wie oft Änderungen anderer aus ChurchTools geholt werden. */
@@ -26,6 +28,8 @@ const uuid = (): string => crypto.randomUUID();
 /** Änderungen dieser Art von derselben Person innerhalb des Fensters werden zusammengefasst. */
 const COALESCE_KINDS: CardActivityKind[] = ['title', 'description', 'due'];
 const COALESCE_MS = 5 * 60 * 1000;
+/** So lange bleibt eine wiederkehrende Karte nach dem Abhaken sichtbar erledigt. */
+const RECUR_DELAY_MS = 1200;
 /** Eine Karte darf in ChurchTools max. 10.000 Zeichen haben — Puffer für das Log lassen. */
 const MAX_CARD_JSON = 8500;
 const MAX_ACTIVITY = 60;
@@ -83,6 +87,14 @@ function describeCardUpdate(
       message: updates.dueDate
         ? `hat das Fälligkeitsdatum auf ${formatDate(updates.dueDate)} gesetzt`
         : 'hat das Fälligkeitsdatum entfernt',
+    });
+  }
+  if (updates.recurrence !== undefined && JSON.stringify(updates.recurrence ?? null) !== JSON.stringify(before.recurrence ?? null)) {
+    out.push({
+      kind: 'due',
+      message: updates.recurrence
+        ? `hat die Wiederholung auf „${describeRecurrence(updates.recurrence)}“ gesetzt`
+        : 'hat die Wiederholung entfernt',
     });
   }
   if (updates.completed !== undefined && !!updates.completed !== !!before.completed) {
@@ -673,6 +685,41 @@ export function useAppState() {
       for (const a of describeCardUpdate(before.cards[id], updates)) {
         appendActivity(id, a.kind, a.message);
       }
+    }
+
+    // Wiederkehrende Fälligkeit: kurz den Haken zeigen, dann mit dem nächsten
+    // Datum wieder öffnen (Checklisten zurückgesetzt). Die Karte bleibt in
+    // ihrer Liste, „Abgehakte Karten verschieben nach …“ greift hier nicht.
+    const recurrence = updates.recurrence !== undefined ? updates.recurrence : before.cards[id]?.recurrence;
+    if (updates.completed === true && !wasCompleted && isValidRecurrence(recurrence)) {
+      const roll = () => {
+        const c = stateRef.current.cards[id];
+        // Inzwischen wieder geöffnet oder Wiederholung entfernt → nichts tun
+        if (!c?.completed || !isValidRecurrence(c.recurrence)) return;
+        const next = nextDueDate(c.recurrence, c.dueDate, today());
+        setState(s => {
+          const cur = s.cards[id];
+          if (!cur) return s;
+          return {
+            ...s,
+            cards: {
+              ...s.cards,
+              [id]: {
+                ...cur,
+                completed: false,
+                dueDate: next,
+                checklists: cur.checklists.map(cl => ({
+                  ...cl,
+                  items: cl.items.map(it => (it.completed ? { ...it, completed: false } : it)),
+                })),
+              },
+            },
+          };
+        });
+        appendActivity(id, 'due', `Wiederholung: nächste Fälligkeit am ${formatDate(next)}`);
+      };
+      window.setTimeout(roll, prefersReducedMotion() ? 0 : RECUR_DELAY_MS);
+      return;
     }
 
     // Board-Einstellung „Abgehakte Karten verschieben nach …“
