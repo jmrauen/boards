@@ -787,8 +787,12 @@ img.avatar {
 }
 
 .due-recurrence {
-  font-size: 13px;
-  color: #44546f;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #172b4d;
 }
 
 .due-tag.due-red { background: #c9372c; color: white; }

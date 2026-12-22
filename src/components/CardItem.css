@@ -140,6 +140,12 @@
   background: #1f845a;
 }
 
+/* Wiederkehrend: deutlich sichtbares Symbol hinter dem Datum */
+.due-repeat {
+  display: inline-flex;
+  margin-left: 2px;
+}
+
 .card-edit-btn {
   position: absolute;
   top: 4px;

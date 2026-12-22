@@ -67,6 +67,7 @@ function migrate(state: AppState): AppState {
       labelIds,
       checklists,
       dueDate: c.dueDate ?? null,
+      recurrence: c.recurrence ?? null,
       assignees: c.assignees ?? [],
       archived: c.archived ?? false,
       completed: c.completed ?? false,

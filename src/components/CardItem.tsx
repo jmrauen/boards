@@ -10,6 +10,7 @@ import './CardItem.css';
 const TOUCH_OR_NARROW = '(hover: none), (max-width: 640px)';
 import { dueStatus, dueTone, DUE_LABEL, formatDueShort } from '../utils/dates';
 import { describeRecurrence } from '../utils/recurrence';
+import { RepeatIcon } from './RepeatIcon';
 
 interface CardItemProps {
   card: Card;
@@ -178,7 +179,11 @@ export function CardItem({ card, index, boardLabels, showCover = true, readOnly 
                     ].filter(Boolean).join(' · ')}
                   >
                     🕐 {formatDueShort(card.dueDate)}
-                    {card.recurrence && <span className="due-repeat" aria-label="wiederkehrend"> ↻</span>}
+                    {card.recurrence && (
+                      <span className="due-repeat" aria-label="wiederkehrend">
+                        <RepeatIcon />
+                      </span>
+                    )}
                   </span>
                 )}
               </div>

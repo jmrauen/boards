@@ -14,6 +14,7 @@ import { MarkdownEditor } from './MarkdownEditor';
 import { DueDatePicker } from './DueDatePicker';
 import { dueStatus, dueTone, DUE_LABEL, formatDueLong } from '../utils/dates';
 import { describeRecurrence } from '../utils/recurrence';
+import { RepeatIcon } from './RepeatIcon';
 import { LabelPicker } from './LabelPicker';
 import { Avatar, PersonAvatar } from './Avatar';
 import { usePersonImages } from '../utils/personImages';
@@ -656,7 +657,7 @@ export function CardModal({
                     </button>
                     {card.recurrence && (
                       <span className="due-recurrence" title="Wiederholung">
-                        ↻ {describeRecurrence(card.recurrence)}
+                        <RepeatIcon size={15} /> {describeRecurrence(card.recurrence)}
                       </span>
                     )}
                     {activeChip === 'duePill' && (

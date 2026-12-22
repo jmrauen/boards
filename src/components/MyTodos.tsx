@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AppState, Board, Card, Checklist, ChecklistItem, Label, List } from '../types';
 import { DUE_LABEL, addDays, dueStatus, dueTone, formatDay, formatDueShort } from '../utils/dates';
 import { labelStyle } from '../utils/color';
+import { RepeatIcon } from './RepeatIcon';
 import './MyTodos.css';
 
 /*
@@ -324,7 +325,9 @@ export function MyTodos({ state, userId, onOpenCard, onCompleteCard, onToggleChe
                           title={label ?? undefined}
                         >
                           {formatDueShort(t.card.dueDate)}
-                          {t.card.recurrence && ' ↻'}
+                          {t.card.recurrence && (
+                            <span className="due-repeat" aria-label="wiederkehrend"> <RepeatIcon size={12} /></span>
+                          )}
                         </span>
                       )}
                       <TodoLabels labels={t.labels} />
