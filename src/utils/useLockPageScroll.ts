@@ -16,9 +16,15 @@ export function useLockPageScroll(active = true) {
     const html = document.documentElement;
     const body = document.body;
     const saved = [html.style.cssText, body.style.cssText];
+    // Chrome (ab 145) lässt Stapel am Ende nachfedern, schaltet das aber für alle
+    // Bereiche ab, wenn die Seite senkrecht overscroll-behavior: none hat. Bei
+    // Maus/Trackpad deshalb senkrecht nur contain — die Seite selbst federt
+    // trotzdem nicht, weil overflow: hidden sie nicht scrollbar macht.
+    // Waagrecht none gegen Vor/Zurück-Wischen; Touch-Geräte bleiben bei none.
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     for (const el of [html, body]) {
       el.style.overflow = 'hidden';
-      el.style.overscrollBehavior = 'none';
+      el.style.overscrollBehavior = finePointer ? 'none contain' : 'none';
     }
     window.scrollTo({ top: 0 });
 
@@ -59,13 +65,15 @@ function canScroll(target: EventTarget | null, vertical: boolean, delta: number)
     const style = getComputedStyle(el);
     const overflow = vertical ? style.overflowY : style.overflowX;
     if (overflow === 'auto' || overflow === 'scroll') {
-      if (vertical) {
-        const max = el.scrollHeight - el.clientHeight;
-        if (max > 1 && (delta > 0 ? el.scrollTop > 0 : el.scrollTop < max - 1)) return true;
-      } else {
-        const max = el.scrollWidth - el.clientWidth;
-        const left = Math.abs(el.scrollLeft); // RTL liefert negative Werte
-        if (max > 1 && (delta > 0 ? left > 0 : left < max - 1)) return true;
+      const max = vertical ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+      if (max > 1) {
+        // Hält der Bereich Überscrollen selbst fest (overscroll-behavior contain/none),
+        // erreicht die Geste die Seite nicht. Dann durchlassen, damit er am
+        // Anfang/Ende nativ nachfedert (iOS-Gummiband wie bei Trello).
+        const contained = vertical ? style.overscrollBehaviorY : style.overscrollBehaviorX;
+        if (contained === 'contain' || contained === 'none') return true;
+        const pos = vertical ? el.scrollTop : Math.abs(el.scrollLeft); // RTL liefert negative Werte
+        if (delta > 0 ? pos > 0 : pos < max - 1) return true;
       }
     }
     // Eingabefelder (Textauswahl, Cursor) nicht stören
