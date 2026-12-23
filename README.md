@@ -100,13 +100,14 @@ Browser-Einstellungen (`chello-*` im localStorage) werden einmalig nach
 
 ### Persistenz-Modell
 
-Pro User wird genau eine `CustomDataCategory` mit Namen
-`boards-user-state-{userId}` angelegt. Darin liegt ein einzelner
-`CustomDataValue` mit Key `state` und dem kompletten App-State als JSON-String.
+Pro Board gibt es eine `CustomDataCategory`. Darin liegen ein `CustomDataValue`
+mit Board-Metadaten und Listen sowie ein Wert pro Karte.
 
-Das ist bewusst einfach gehalten — eine Mehrbenutzer-Kollaboration auf einem
-Board braucht später ein granulareres Modell (z. B. eine Kategorie pro Board,
-Werte pro Karte).
+Vor dem Schreiben liest die App ein geändertes Board neu und führt fremde und
+eigene Änderungen zusammen (Drei-Wege-Merge, `src/utils/mergeState.ts`). Dabei
+schlägt Bearbeiten Löschen: Eine Karte, die jemand archiviert, während jemand
+anderes sie ändert, bleibt erhalten. `npm test` prüft das mit zwei simulierten
+Tabs.
 
 ### Lokaler Fallback
 
@@ -121,8 +122,10 @@ auch in den KV-Store geschrieben.
 - KV-Schreibvorgänge sind nicht debounced — bei sehr vielen schnellen Edits
   entsteht Last auf der ChurchTools-API. Für den Anfang ok, später ggf.
   `debounce(saveState, 500)` einbauen.
-- Keine Konfliktlösung für gleichzeitige Edits desselben Users in zwei Tabs
-  (Last-Write-Wins).
+- Gleichzeitige Änderungen werden zusammengeführt. Ändern zwei Personen dasselbe
+  Feld (z. B. die Beschreibung), gewinnt, wer zuletzt speichert. Zwischen Lesen
+  und Schreiben bleibt zudem ein kurzes Zeitfenster, das die App nicht
+  absichern kann.
 
 ## Lizenz
 

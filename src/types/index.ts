@@ -196,6 +196,8 @@ export interface AppState {
   boards: Record<string, Board>;
   lists: Record<string, List>;
   cards: Record<string, Card>;
+  /** Letzte übernommene Änderung aus ChurchTools (nur zur Laufzeit, siehe kvStore). */
+  syncRev?: number;
 }
 
 export const DEFAULT_LABELS: Label[] = [

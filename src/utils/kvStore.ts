@@ -1,5 +1,7 @@
 import { churchtoolsClient, KEY, isCtReady } from './ct';
 import type { AppState, Board, List, Card } from '../types';
+import { deepEqual, mergeStates } from './mergeState';
+import { emptyState, normalizeBoard, normalizeCard, snapshot, type LegacyCard } from './normalize';
 
 /*
  * Speichermodell in ChurchTools
@@ -9,6 +11,10 @@ import type { AppState, Board, List, Card } from '../types';
  *   - ein Wert `{ t: 'card', card }` pro Karte
  *
  * Hintergrund: ChurchTools begrenzt einen CustomDataValue auf 10.000 Zeichen.
+ *
+ * Gleichzeitiges Arbeiten: `base` ist der letzte Stand, den dieser Tab mit
+ * ChurchTools gemeinsam hatte. Vor dem Schreiben wird ein geändertes Board neu
+ * gelesen und mit den eigenen Änderungen zusammengeführt (siehe mergeState.ts).
  */
 
 const STATE_KEY = 'boards-state';
@@ -41,18 +47,23 @@ interface CardValue {
   card: Card;
 }
 
-/** Was ChurchTools für ein Board aktuell gespeichert hat (Cache). */
+/** Was ChurchTools für ein Board zuletzt gespeichert hatte (Cache). */
 interface RemoteBoard {
   categoryId: number;
   title: string;
-  metaValueId: number | null;
-  metaJson: string | null;
-  cardValueIds: Map<string, number>;
-  cardJson: Map<string, string>;
-  /** Wortlaut in ChurchTools beim letzten Lesen/Schreiben — Grundlage für den Abgleich. */
-  seenMetaJson: string | null;
-  seenCardJson: Map<string, string>;
+  meta: { id: number; json: string; board: Board } | null;
+  cards: Map<string, RemoteCard>;
+  /** Werte gelöschter Karten, die sich noch nicht entfernen ließen. */
+  pendingDeletes: Set<number>;
 }
+interface RemoteCard {
+  id: number;
+  json: string;
+  card: Card;
+}
+
+/** Übernimmt fremde Änderungen in den aktuellen State. */
+export type StateUpdate = (state: AppState) => AppState;
 
 let cachedModuleId: number | null = null;
 let moduleMissing = false;
@@ -60,7 +71,16 @@ let moduleMissing = false;
 const inflightCategoryLookups = new Map<string, Promise<number | null>>();
 const remoteBoards = new Map<string, RemoteBoard>();
 
-let saveChain: Promise<void> = Promise.resolve();
+/** Letzter gemeinsamer Stand mit ChurchTools. */
+let base: AppState = emptyState();
+/**
+ * Zählt die herausgegebenen StateUpdates. Ein State mit kleinerer `syncRev`
+ * kennt `base` noch nicht vollständig und darf nicht gespeichert werden —
+ * fremde Änderungen sähen sonst wie eigene Löschungen aus.
+ */
+let syncRev = 0;
+
+let saveChain: Promise<unknown> = Promise.resolve();
 let lastEnqueuedSave: AppState | null = null;
 /** Zählt angestoßene Speichervorgänge — der Abgleich verwirft Ergebnisse, wenn sich das ändert. */
 let saveGeneration = 0;
@@ -276,27 +296,6 @@ async function deleteValue(moduleId: number, categoryId: number, valueId: number
   await churchtoolsClient.deleteApi(`${valuesPath(moduleId, categoryId)}/${valueId}`);
 }
 
-function normalizeBoard(b: Partial<Board> & { id: string; title: string }): Board {
-  return {
-    id: b.id,
-    title: b.title,
-    background: b.background ?? '#0079bf',
-    listOrder: Array.isArray(b.listOrder) ? b.listOrder : [],
-    starred: !!b.starred,
-    createdAt: b.createdAt ?? new Date().toISOString(),
-    labels: Array.isArray(b.labels) ? b.labels : [],
-    backgroundImage: b.backgroundImage ?? null,
-    backgroundPosition: b.backgroundPosition ?? null,
-    completedListId: b.completedListId ?? null,
-    wikiCategoryId: b.wikiCategoryId ?? null,
-    groupId: b.groupId ?? null,
-    groupName: b.groupName ?? null,
-    showCardCovers: b.showCardCovers ?? true,
-    checklistTemplates: Array.isArray(b.checklistTemplates) ? b.checklistTemplates : [],
-    accessPersons: Array.isArray(b.accessPersons) ? b.accessPersons : null,
-  };
-}
-
 function parseJson(value: string): unknown {
   try {
     return JSON.parse(value);
@@ -327,252 +326,381 @@ async function doLoadRemote(): Promise<AppState | null> {
     return loadLocal();
   }
 
-  const state: AppState = { boards: {}, lists: {}, cards: {} };
-
-  // 1. Boards im aktuellen Format
+  const reads: ReadBoard[] = [];
   const boardCats = allCategories.filter(c => c.shorty?.startsWith(BOARD_SHORTY_PREFIX));
   await Promise.all(
     boardCats.map(cat =>
-      loadBoardCategory(moduleId, cat, state).catch(e =>
+      loadBoardCategory(moduleId, cat, reads).catch(e =>
         console.warn(`[boards] Category ${cat.id} konnte nicht geladen werden`, e)
       )
     )
   );
 
-  return state;
+  base = buildRemote(reads, emptyState());
+  // Karten im alten Format roh weitergeben, damit migrate() ihre Labels findet.
+  const cards: Record<string, Card> = { ...base.cards };
+  for (const id of Object.keys(cards)) {
+    const legacy = reads.map(r => r.legacyCards.get(id)).find(Boolean);
+    if (legacy) cards[id] = legacy as Card;
+  }
+  return { ...base, cards };
 }
 
 interface ReadBoard {
+  categoryId: number;
   board: Board;
   lists: Record<string, List>;
-  cards: Map<string, { id: number; json: string; card: Card }>;
+  cards: Map<string, RemoteCard>;
+  legacyCards: Map<string, LegacyCard>;
   metaId: number;
   metaJson: string;
   duplicates: number[];
 }
 
 /** Liest eine Board-Kategorie, ohne den Cache zu verändern. */
-async function readBoardCategory(
-  moduleId: number,
-  cat: CustomDataCategory
-): Promise<ReadBoard | null> {
-  const values = await listValues(moduleId, cat.id);
+async function readBoardCategory(moduleId: number, categoryId: number): Promise<ReadBoard | null> {
+  const values = await listValues(moduleId, categoryId);
+  const known = [...remoteBoards.values()].find(r => r.categoryId === categoryId);
 
   let meta: { id: number; json: string; data: BoardValue } | null = null;
-  const cards = new Map<string, { id: number; json: string; card: Card }>();
+  const cards = new Map<string, RemoteCard>();
+  const legacyCards = new Map<string, LegacyCard>();
   const duplicates: number[] = [];
 
   // Aufsteigend nach id → bei Duplikaten gewinnt der neueste Wert.
   for (const v of [...values].sort((a, b) => a.id - b.id)) {
+    if (known?.pendingDeletes.has(v.id)) continue;
     const obj = parseJson(v.value) as {
       t?: string;
       board?: Partial<Board>;
-      card?: Card;
+      card?: LegacyCard;
     } | null;
     if (obj?.t === 'board' && obj.board?.id && typeof obj.board.title === 'string') {
       if (meta) duplicates.push(meta.id);
       meta = { id: v.id, json: v.value, data: obj as BoardValue };
     } else if (obj?.t === 'card' && obj.card?.id) {
-      const prev = cards.get(obj.card.id);
+      const cardId = obj.card.id;
+      const prev = cards.get(cardId);
       if (prev) duplicates.push(prev.id);
-      cards.set(obj.card.id, { id: v.id, json: v.value, card: obj.card });
+      const seen = known?.cards.get(cardId);
+      const card = seen?.json === v.value ? seen.card : normalizeCard(obj.card, cardId);
+      cards.set(cardId, { id: v.id, json: v.value, card });
+      if (!obj.card.labelIds && obj.card.labels) legacyCards.set(cardId, obj.card);
+      else legacyCards.delete(cardId);
     }
     // Unbekannte Werte bleiben unangetastet.
   }
   if (!meta) return null;
 
-  const board = normalizeBoard(meta.data.board);
-  const lists = meta.data.lists ?? {};
+  return {
+    categoryId,
+    board: known?.meta?.json === meta.json ? known.meta.board : normalizeBoard(meta.data.board),
+    lists: meta.data.lists ?? {},
+    cards,
+    legacyCards,
+    metaId: meta.id,
+    metaJson: meta.json,
+    duplicates,
+  };
+}
 
-  // Karten, die in keiner Liste stehen (z. B. weil zwei Personen gleichzeitig
-  // gespeichert haben), in die erste Liste hängen statt sie zu verlieren.
-  const referenced = new Set(board.listOrder.flatMap(lid => lists[lid]?.cardIds ?? []));
-  const firstList = board.listOrder.map(lid => lists[lid]).find(l => l && !l.archived);
-  for (const [cardId, entry] of cards) {
-    if (!referenced.has(cardId) && !entry.card.archived && firstList) {
-      firstList.cardIds = [...firstList.cardIds, cardId];
+function rememberRemote(read: ReadBoard) {
+  remoteBoards.set(read.board.id, {
+    categoryId: read.categoryId,
+    title: read.board.title,
+    meta: { id: read.metaId, json: read.metaJson, board: read.board },
+    cards: new Map(read.cards),
+    pendingDeletes: remoteBoards.get(read.board.id)?.pendingDeletes ?? new Set(),
+  });
+}
+
+/** Der Stand in ChurchTools: frisch gelesene Boards, für alle anderen gilt `known`. */
+function buildRemote(reads: ReadBoard[], known: AppState): AppState {
+  const next: AppState = {
+    boards: { ...known.boards },
+    lists: { ...known.lists },
+    cards: { ...known.cards },
+  };
+  const readById = new Map(reads.map(r => [r.board.id, r]));
+  for (const read of reads) {
+    next.boards[read.board.id] = read.board;
+    Object.assign(next.lists, read.lists);
+  }
+
+  const homeBefore = new Map<string, string>();
+  for (const board of Object.values(known.boards)) {
+    for (const cardId of cardIdsOf(known, board.id)) homeBefore.set(cardId, board.id);
+  }
+
+  // Verschiebt gerade jemand eine Karte in ein anderes Board, steht sie kurz in
+  // beiden. Dann zählt das neue.
+  const home = new Map<string, string>();
+  for (const board of Object.values(next.boards)) {
+    const read = readById.get(board.id);
+    for (const cardId of cardIdsOf(next, board.id)) {
+      if (read && !read.cards.has(cardId)) continue;
+      if (!home.has(cardId) || home.get(cardId) === homeBefore.get(cardId)) home.set(cardId, board.id);
+    }
+  }
+  for (const board of Object.values(next.boards)) {
+    const read = readById.get(board.id);
+    for (const listId of board.listOrder) {
+      const list = next.lists[listId];
+      if (!list) continue;
+      const cardIds = list.cardIds.filter(id => home.get(id) === board.id);
+      next.lists[listId] = { ...list, cardIds };
+      if (read) for (const id of cardIds) next.cards[id] = read.cards.get(id)!.card;
     }
   }
 
-  return { board, lists, cards, metaId: meta.id, metaJson: meta.json, duplicates };
-}
-
-function rememberRemote(cat: CustomDataCategory, read: ReadBoard) {
-  remoteBoards.set(read.board.id, {
-    categoryId: cat.id,
-    title: read.board.title,
-    metaValueId: read.metaId,
-    metaJson: read.metaJson,
-    cardValueIds: new Map([...read.cards].map(([id, e]) => [id, e.id])),
-    cardJson: new Map([...read.cards].map(([id, e]) => [id, e.json])),
-    seenMetaJson: read.metaJson,
-    seenCardJson: new Map([...read.cards].map(([id, e]) => [id, e.json])),
-  });
+  // Karten, die in keiner Liste stehen (z. B. weil eine Speicherung abgebrochen
+  // ist), in die erste Liste hängen statt sie zu verlieren.
+  for (const read of reads) {
+    const firstList = read.board.listOrder.find(id => next.lists[id] && !next.lists[id].archived);
+    if (!firstList) continue;
+    for (const [cardId, { card }] of read.cards) {
+      if (home.has(cardId) || card.archived) continue;
+      home.set(cardId, read.board.id);
+      next.cards[cardId] = card;
+      next.lists[firstList] = { ...next.lists[firstList], cardIds: [...next.lists[firstList].cardIds, cardId] };
+    }
+  }
+  return snapshot(next);
 }
 
 async function loadBoardCategory(
   moduleId: number,
   cat: CustomDataCategory,
-  state: AppState
+  reads: ReadBoard[]
 ): Promise<void> {
-  const read = await readBoardCategory(moduleId, cat);
+  const read = await readBoardCategory(moduleId, cat.id);
   if (!read) return;
-  const { board, lists, cards, duplicates } = read;
+  reads.push(read);
+  rememberRemote(read);
 
-  state.boards[board.id] = board;
-  Object.assign(state.lists, lists);
-  for (const [cardId, entry] of cards) state.cards[cardId] = entry.card;
-
-  rememberRemote(cat, read);
-
-  for (const id of duplicates) {
+  for (const id of read.duplicates) {
     deleteValue(moduleId, cat.id, id).catch(() => undefined);
   }
 
-  const expected = boardCategoryDisplayName(board.title);
+  const expected = boardCategoryDisplayName(read.board.title);
   if (cat.name !== expected) {
-    updateCategoryName(moduleId, cat.id, board.title).catch(() => undefined);
+    updateCategoryName(moduleId, cat.id, read.board.title).catch(() => undefined);
   }
 }
 
 // ─── Abgleich: Änderungen anderer übernehmen ───────────────────────────────
 
-/** Was sich in ChurchTools seit dem letzten bekannten Stand geändert hat. */
-export interface RemoteChanges {
-  /** Neue oder geänderte Boards samt ihrer Listen. */
-  boards: { board: Board; lists: Record<string, List> }[];
-  /** Boards, deren Kategorie in ChurchTools verschwunden ist. */
-  removedBoardIds: string[];
-  /** Neue oder geänderte Karten. */
-  cards: Card[];
-  /** Karten, die in ChurchTools gelöscht wurden. */
-  removedCardIds: string[];
-}
-
 const saving = () => savesInFlight > 0 || lastEnqueuedSave !== null;
 
 /**
- * Liest alle Boards aus ChurchTools und liefert nur, was sich gegenüber dem
- * zuletzt gelesenen/geschriebenen Stand geändert hat. Läuft gerade eine
- * eigene Speicherung (oder startet während des Lesens eine), kommt `null`
- * zurück — eigene, noch nicht gespeicherte Änderungen werden so nie
- * überschrieben; der nächste Abgleich holt das nach.
+ * Überträgt den Unterschied zwischen `from` und `to` auf den aktuellen State.
+ * Was dort inzwischen geändert wurde, bleibt erhalten.
  */
-export async function pollRemote(): Promise<RemoteChanges | null> {
+function createUpdate(from: AppState, to: AppState): StateUpdate {
+  const rev = ++syncRev;
+  return state => {
+    const local = snapshot(state);
+    const merged = mergeStates(from, local, to);
+    // Unveränderte Objekte behalten, damit nicht alles neu gerendert wird.
+    const apply = <T>(current: Record<string, T>, before: Record<string, T>, after: Record<string, T>) => {
+      const next = { ...current };
+      for (const id of Object.keys(before)) if (!after[id]) delete next[id];
+      for (const [id, value] of Object.entries(after)) {
+        if (!before[id] || !deepEqual(before[id], value)) next[id] = value;
+      }
+      return next;
+    };
+    return {
+      ...state,
+      boards: apply(state.boards, local.boards, merged.boards),
+      lists: apply(state.lists, local.lists, merged.lists),
+      cards: apply(state.cards, local.cards, merged.cards),
+      syncRev: rev,
+    };
+  };
+}
+
+/**
+ * Liest alle Boards aus ChurchTools und liefert, was sich gegenüber dem letzten
+ * gemeinsamen Stand geändert hat. Läuft gerade eine eigene Speicherung (oder
+ * startet während des Lesens eine), kommt `null` zurück; der nächste Abgleich
+ * holt das nach.
+ */
+export async function pollRemote(): Promise<StateUpdate | null> {
   if (!isCtReady() || !loadPromise || saving()) return null;
   await loadPromise;
   const moduleId = await getModule();
   if (!moduleId) return null;
 
   const generation = saveGeneration;
-  let reads: { cat: CustomDataCategory; read: ReadBoard }[];
+  let reads: ReadBoard[];
   try {
-    const cats = (await listCategories(moduleId)).filter(c =>
-      c.shorty?.startsWith(BOARD_SHORTY_PREFIX)
-    );
-    const results = await Promise.all(
-      cats.map(async cat => ({ cat, read: await readBoardCategory(moduleId, cat) }))
-    );
-    reads = results.filter((r): r is { cat: CustomDataCategory; read: ReadBoard } => !!r.read);
+    reads = await readBoards(moduleId);
   } catch (e) {
     console.warn('[boards] Abgleich mit ChurchTools fehlgeschlagen', e);
     return null;
   }
   if (generation !== saveGeneration || saving()) return null;
 
-  const changes: RemoteChanges = { boards: [], removedBoardIds: [], cards: [], removedCardIds: [] };
-  const seenBoards = new Set<string>();
-
-  for (const { cat, read } of reads) {
-    const boardId = read.board.id;
-    seenBoards.add(boardId);
-    const known = remoteBoards.get(boardId);
-
-    if (!known || known.seenMetaJson !== read.metaJson) {
-      changes.boards.push({ board: read.board, lists: read.lists });
-    }
-    for (const [cardId, entry] of read.cards) {
-      if (known?.seenCardJson.get(cardId) !== entry.json) changes.cards.push(entry.card);
-    }
-    if (known) {
-      for (const cardId of known.seenCardJson.keys()) {
-        if (!read.cards.has(cardId)) changes.removedCardIds.push(cardId);
-      }
-    }
-    rememberRemote(cat, read);
-  }
-
-  for (const boardId of [...remoteBoards.keys()]) {
-    if (seenBoards.has(boardId)) continue;
-    changes.removedBoardIds.push(boardId);
+  const previous = base;
+  const known: AppState = { ...base, boards: { ...base.boards } };
+  const present = new Set(reads.map(r => r.board.id));
+  for (const boardId of Object.keys(known.boards)) {
+    if (present.has(boardId)) continue;
+    delete known.boards[boardId];
     remoteBoards.delete(boardId);
   }
+  reads.forEach(rememberRemote);
+  base = buildRemote(reads, known);
+  return deepEqual(base, previous) ? null : createUpdate(previous, base);
+}
 
-  // In ein anderes Board verschobene Karten sind nicht gelöscht.
-  const present = new Set(reads.flatMap(r => [...r.read.cards.keys()]));
-  changes.removedCardIds = changes.removedCardIds.filter(id => !present.has(id));
-
-  const empty =
-    !changes.boards.length &&
-    !changes.removedBoardIds.length &&
-    !changes.cards.length &&
-    !changes.removedCardIds.length;
-  return empty ? null : changes;
+/** Liest alle Boards, außer den Kategorien in `skip`. */
+async function readBoards(moduleId: number, skip: Set<number> = new Set()): Promise<ReadBoard[]> {
+  const cats = (await listCategories(moduleId)).filter(
+    c => c.shorty?.startsWith(BOARD_SHORTY_PREFIX) && !skip.has(c.id)
+  );
+  const reads = await Promise.all(cats.map(cat => readBoardCategory(moduleId, cat.id)));
+  return reads.filter(r => r !== null);
 }
 
 // ─── Speichern ─────────────────────────────────────────────────────────────
 
-export async function saveRemote(state: AppState): Promise<void> {
+/**
+ * Speichert den State. Kamen dabei Änderungen anderer dazu, liefert der Aufruf
+ * ein Update, das auf den aktuellen State angewendet werden muss.
+ */
+export async function saveRemote(state: AppState): Promise<StateUpdate | null> {
   saveLocal(state);
-  if (!isCtReady()) return;
+  if (!isCtReady()) return null;
 
   lastEnqueuedSave = state;
   saveGeneration++;
   savesInFlight++;
-  saveChain = saveChain
+  const run = saveChain
     .catch(() => undefined)
     .then(async () => {
       const target = lastEnqueuedSave;
       lastEnqueuedSave = null;
-      if (!target) return;
-      await doSaveRemote(target);
+      // Veralteter State: Das ausstehende Update löst gleich die nächste Speicherung aus.
+      if (!target || (target.syncRev ?? 0) !== syncRev) return null;
+      return doSaveRemote(target);
     })
     .finally(() => {
       savesInFlight--;
     });
-  return saveChain;
+  saveChain = run;
+  return run;
 }
 
-async function doSaveRemote(state: AppState): Promise<void> {
+const cardIdsOf = (state: AppState, boardId: string): string[] =>
+  (state.boards[boardId]?.listOrder ?? []).flatMap(id => state.lists[id]?.cardIds ?? []);
+
+const listsOf = (state: AppState, boardId: string): Record<string, List> =>
+  Object.fromEntries((state.boards[boardId]?.listOrder ?? []).map(id => [id, state.lists[id]]));
+
+const sameMeta = (a: AppState, b: AppState, boardId: string): boolean =>
+  deepEqual(a.boards[boardId], b.boards[boardId]) && deepEqual(listsOf(a, boardId), listsOf(b, boardId));
+
+const sameBoard = (a: AppState, b: AppState, boardId: string): boolean =>
+  sameMeta(a, b, boardId) && cardIdsOf(a, boardId).every(id => deepEqual(a.cards[id], b.cards[id]));
+
+async function doSaveRemote(state: AppState): Promise<StateUpdate | null> {
   const moduleId = await getModule();
-  if (!moduleId) return;
+  if (!moduleId) return null;
 
   const errors: string[] = [];
-  const activeBoardIds = new Set<string>();
+  const local = snapshot(state);
+  const dirty = Object.values(local.boards).filter(
+    b => !readOnlyBoardIds.has(b.id) && !sameBoard(local, base, b.id)
+  );
 
-  for (const board of Object.values(state.boards)) {
-    activeBoardIds.add(board.id);
-    if (readOnlyBoardIds.has(board.id)) continue;
+  // 1. Geänderte Boards frisch lesen und mit den eigenen Änderungen zusammenführen.
+  const reads: ReadBoard[] = [];
+  const writeIds = new Set<string>();
+  await Promise.all(
+    dirty.map(async board => {
+      try {
+        const { categoryId } = await ensureRemote(moduleId, board);
+        const read = await readBoardCategory(moduleId, categoryId);
+        if (read) reads.push(read);
+        writeIds.add(board.id);
+      } catch (e) {
+        console.warn(`[boards] Board "${board.title}" konnte nicht gespeichert werden`, e);
+        errors.push(`Board „${board.title}“ konnte nicht gespeichert werden.`);
+      }
+    })
+  );
+  let remote = buildRemote(reads, base);
+
+  // Eine selbst bearbeitete Karte ist verschwunden: Vielleicht hat sie jemand in
+  // ein anderes Board verschoben. Dann gehört die Änderung dorthin.
+  const vanished = Object.keys(local.cards).some(
+    id => base.cards[id] && !remote.cards[id] && !deepEqual(local.cards[id], base.cards[id])
+  );
+  if (vanished) {
     try {
-      await saveBoard(moduleId, state, board, errors);
+      const others = await readBoards(moduleId, new Set(reads.map(r => r.categoryId)));
+      reads.push(...others);
+      for (const { board } of others) if (!readOnlyBoardIds.has(board.id)) writeIds.add(board.id);
+      remote = buildRemote(reads, base);
     } catch (e) {
-      console.warn(`[boards] Board "${board.title}" konnte nicht gespeichert werden`, e);
-      errors.push(`Board „${board.title}“ konnte nicht gespeichert werden.`);
+      console.warn('[boards] Andere Boards konnten nicht gelesen werden', e);
+    }
+  }
+  reads.forEach(rememberRemote);
+
+  const merged = mergeStates(base, local, remote);
+  const next: AppState = {
+    boards: { ...remote.boards },
+    lists: { ...remote.lists },
+    cards: { ...remote.cards },
+  };
+
+  // 2. Schreiben. Gelöscht wird erst, wenn alle Boards geschrieben sind — eine
+  // verschobene Karte steht so immer in mindestens einem Board.
+  const failedCards = new Set<string>();
+  const written: string[] = [];
+  for (const boardId of writeIds) {
+    if (!merged.boards[boardId]) continue;
+    if (await writeBoard(moduleId, boardId, merged, remote, next, failedCards, errors)) written.push(boardId);
+  }
+  for (const boardId of written) {
+    const known = remoteBoards.get(boardId)!;
+    const kept = new Set(cardIdsOf(merged, boardId));
+    for (const cardId of cardIdsOf(remote, boardId)) {
+      const entry = known.cards.get(cardId);
+      if (!entry || kept.has(cardId) || failedCards.has(cardId)) continue;
+      known.cards.delete(cardId);
+      known.pendingDeletes.add(entry.id);
+    }
+    for (const valueId of [...known.pendingDeletes]) {
+      try {
+        await deleteValue(moduleId, known.categoryId, valueId);
+        known.pendingDeletes.delete(valueId);
+      } catch (e) {
+        console.warn(`[boards] Gelöschte Karte (Wert ${valueId}) konnte nicht entfernt werden`, e);
+      }
     }
   }
 
-  // Boards, die lokal gelöscht wurden, auch in CT entfernen.
-  for (const [boardId, remote] of [...remoteBoards]) {
-    if (activeBoardIds.has(boardId) || readOnlyBoardIds.has(boardId)) continue;
+  // 3. Boards, die lokal gelöscht wurden, auch in CT entfernen.
+  for (const boardId of Object.keys(base.boards)) {
+    const known = remoteBoards.get(boardId);
+    if (!known || local.boards[boardId] || readOnlyBoardIds.has(boardId)) continue;
     try {
-      await churchtoolsClient.deleteApi(`${categoriesPath(moduleId)}/${remote.categoryId}`);
+      await churchtoolsClient.deleteApi(`${categoriesPath(moduleId)}/${known.categoryId}`);
       remoteBoards.delete(boardId);
+      delete next.boards[boardId];
     } catch (e) {
       console.warn(`[boards] Konnte Category für gelöschtes Board ${boardId} nicht entfernen`, e);
     }
   }
 
+  // Nicht Geschriebenes fehlt in `base` und wird beim nächsten Speichern erneut versucht.
+  base = snapshot(next);
   setSaveError(errors.length ? errors.join(' ') : null);
+  return deepEqual(merged, local) ? null : createUpdate(local, merged);
 }
 
 /** Kategorie eines Boards anlegen, falls es sie noch nicht gibt. */
@@ -591,12 +719,9 @@ async function ensureRemote(moduleId: number, board: Pick<Board, 'id' | 'title'>
   const remote: RemoteBoard = {
     categoryId,
     title: board.title,
-    metaValueId: null,
-    metaJson: null,
-    cardValueIds: new Map(),
-    cardJson: new Map(),
-    seenMetaJson: null,
-    seenCardJson: new Map(),
+    meta: null,
+    cards: new Map(),
+    pendingDeletes: new Set(),
   };
   remoteBoards.set(board.id, remote);
   return remote;
@@ -609,129 +734,73 @@ export async function ensureBoardCategory(board: Pick<Board, 'id' | 'title'>): P
   return (await ensureRemote(moduleId, board)).categoryId;
 }
 
-async function saveBoard(
+/**
+ * Schreibt, was sich in einem Board gegenüber `remote` geändert hat, und trägt
+ * Erfolgreiches in `next` ein. Liefert false, wenn die Board-Struktur fehlschlug.
+ */
+async function writeBoard(
   moduleId: number,
-  state: AppState,
-  board: Board,
+  boardId: string,
+  merged: AppState,
+  remote: AppState,
+  next: AppState,
+  failedCards: Set<string>,
   errors: string[]
-): Promise<void> {
-  const lists = pickListsForBoard(state, board);
-  const cards = pickCardsForLists(state, lists);
+): Promise<boolean> {
+  const known = remoteBoards.get(boardId)!;
+  const board = merged.boards[boardId];
 
-  const remote = await ensureRemote(moduleId, board);
-
-  if (board.title !== remote.title) {
+  if (board.title !== known.title) {
     try {
-      await updateCategoryName(moduleId, remote.categoryId, board.title);
-      remote.title = board.title;
+      await updateCategoryName(moduleId, known.categoryId, board.title);
+      known.title = board.title;
     } catch (e) {
       console.warn('[boards] Category-Name konnte nicht aktualisiert werden', e);
     }
   }
 
-
-  // 1. Karten zuerst — so zeigt die Board-Struktur nie auf fehlende Karten.
-  for (const card of Object.values(cards)) {
+  // Karten zuerst — so zeigt die Board-Struktur nie auf fehlende Karten.
+  for (const cardId of cardIdsOf(merged, boardId)) {
+    const card = merged.cards[cardId];
+    const entry = known.cards.get(cardId);
+    if (entry && deepEqual(entry.card, card)) continue;
     const json = JSON.stringify({ t: 'card', card } satisfies CardValue);
-    if (json === remote.cardJson.get(card.id)) continue;
     if (json.length > MAX_VALUE_LENGTH) {
+      failedCards.add(cardId);
       errors.push(
         `Karte „${card.title}“ ist zu groß für ChurchTools (${json.length} von ${MAX_VALUE_LENGTH} Zeichen) — bitte Beschreibung oder Kommentare kürzen.`
       );
       continue;
     }
     try {
-      const id = await writeValue(
-        moduleId,
-        remote.categoryId,
-        json,
-        remote.cardValueIds.get(card.id) ?? null
-      );
-      remote.cardValueIds.set(card.id, id);
-      remote.cardJson.set(card.id, json);
-      remote.seenCardJson.set(card.id, json);
+      const id = await writeValue(moduleId, known.categoryId, json, entry?.id ?? null);
+      known.cards.set(cardId, { id, json, card });
+      next.cards[cardId] = card;
     } catch (e) {
+      failedCards.add(cardId);
       console.warn(`[boards] Karte "${card.title}" konnte nicht gespeichert werden`, e);
       errors.push(`Karte „${card.title}“ konnte nicht gespeichert werden.`);
     }
   }
 
-  // 2. Board-Metadaten + Listen
-  const metaJson = JSON.stringify({ t: 'board', board, lists } satisfies BoardValue);
-  if (metaJson !== remote.metaJson) {
-    if (metaJson.length > MAX_VALUE_LENGTH) {
-      errors.push(`Board „${board.title}“ hat zu viele Listen/Labels für ChurchTools.`);
-    } else {
-      try {
-        remote.metaValueId = await writeValue(
-          moduleId,
-          remote.categoryId,
-          metaJson,
-          remote.metaValueId
-        );
-        remote.metaJson = metaJson;
-        remote.seenMetaJson = metaJson;
-      } catch (e) {
-        console.warn(`[boards] Board "${board.title}" konnte nicht gespeichert werden`, e);
-        errors.push(`Board „${board.title}“ konnte nicht gespeichert werden.`);
-      }
-    }
+  // Board-Metadaten + Listen
+  if (known.meta && sameMeta(merged, remote, boardId)) return true;
+  const lists = listsOf(merged, boardId);
+  const json = JSON.stringify({ t: 'board', board, lists } satisfies BoardValue);
+  if (json.length > MAX_VALUE_LENGTH) {
+    errors.push(`Board „${board.title}“ hat zu viele Listen/Labels für ChurchTools.`);
+    return false;
   }
-
-  // 3. Gelöschte Karten entfernen (nur solche, die wir selbst kennen).
-  for (const [cardId, valueId] of [...remote.cardValueIds]) {
-    if (cards[cardId]) continue;
-    try {
-      await deleteValue(moduleId, remote.categoryId, valueId);
-      remote.cardValueIds.delete(cardId);
-      remote.cardJson.delete(cardId);
-      remote.seenCardJson.delete(cardId);
-    } catch (e) {
-      console.warn(`[boards] Gelöschte Karte ${cardId} konnte nicht entfernt werden`, e);
-    }
-  }
-}
-
-function pickListsForBoard(state: AppState, board: Board): Record<string, List> {
-  const result: Record<string, List> = {};
-  for (const listId of board.listOrder) {
-    const list = state.lists[listId];
-    if (list) result[listId] = list;
-  }
-  return result;
-}
-
-function pickCardsForLists(state: AppState, lists: Record<string, List>): Record<string, Card> {
-  const result: Record<string, Card> = {};
-  for (const list of Object.values(lists)) {
-    for (const cardId of list.cardIds) {
-      const card = state.cards[cardId];
-      if (card) result[cardId] = card;
-    }
-  }
-  return result;
-}
-
-/**
- * Nach dem Übernehmen von Änderungen: Die normalisierte Fassung gilt als
- * gespeichert, damit sie nicht (mit anderer Feldreihenfolge) zurückgeschrieben
- * wird und dabei womöglich eine neuere Änderung von jemand anderem überschreibt.
- */
-export function markSynced(state: AppState, boardIds: string[], cardIds: string[]): void {
-  for (const boardId of boardIds) {
-    const remote = remoteBoards.get(boardId);
-    const board = state.boards[boardId];
-    if (!remote || !board) continue;
-    const lists = pickListsForBoard(state, board);
-    remote.metaJson = JSON.stringify({ t: 'board', board, lists } satisfies BoardValue);
-  }
-  for (const cardId of cardIds) {
-    const card = state.cards[cardId];
-    if (!card) continue;
-    for (const remote of remoteBoards.values()) {
-      if (!remote.cardValueIds.has(cardId)) continue;
-      remote.cardJson.set(cardId, JSON.stringify({ t: 'card', card } satisfies CardValue));
-    }
+  try {
+    const id = await writeValue(moduleId, known.categoryId, json, known.meta?.id ?? null);
+    known.meta = { id, json, board };
+    next.boards[boardId] = board;
+    Object.assign(next.lists, lists);
+    return true;
+  } catch (e) {
+    console.warn(`[boards] Board "${board.title}" konnte nicht gespeichert werden`, e);
+    errors.push(`Board „${board.title}“ konnte nicht gespeichert werden.`);
+    return false;
   }
 }
 
@@ -746,9 +815,9 @@ function loadLocal(): AppState | null {
   }
 }
 
-function saveLocal(state: AppState): void {
+function saveLocal({ boards, lists, cards }: AppState): void {
   try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    localStorage.setItem(STATE_KEY, JSON.stringify({ boards, lists, cards }));
   } catch {
     /* noop */
   }

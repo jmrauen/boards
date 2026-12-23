@@ -17,6 +17,7 @@ import type {
 import { DEFAULT_LABELS } from '../types';
 import { describeRecurrence, isValidRecurrence, nextDueDate } from '../utils/recurrence';
 import { today } from '../utils/dates';
+import { trimActivity } from '../utils/mergeState';
 import { loadState, saveState, pollChanges } from '../utils/storage';
 
 /** Wie oft Änderungen anderer aus ChurchTools geholt werden. */
@@ -30,9 +31,6 @@ const COALESCE_KINDS: CardActivityKind[] = ['title', 'description', 'due'];
 const COALESCE_MS = 5 * 60 * 1000;
 /** So lange bleibt eine wiederkehrende Karte nach dem Abhaken sichtbar erledigt. */
 const RECUR_DELAY_MS = 1200;
-/** Eine Karte darf in ChurchTools max. 10.000 Zeichen haben — Puffer für das Log lassen. */
-const MAX_CARD_JSON = 8500;
-const MAX_ACTIVITY = 60;
 
 /**
  * Hängt einen Eintrag an das Aktivitätslog einer Karte. Fasst schnelle
@@ -53,13 +51,7 @@ function withActivity(card: Card, entry: CardActivity): CardActivity[] {
   }
   log.push(entry);
 
-  const size = (l: CardActivity[]) => JSON.stringify({ ...card, activity: l }).length;
-  while (log.length > 1 && (log.length > MAX_ACTIVITY || size(log) > MAX_CARD_JSON)) {
-    const idx = log.findIndex(a => a.kind !== 'created');
-    if (idx === -1 || idx === log.length - 1) break;
-    log.splice(idx, 1);
-  }
-  return log;
+  return trimActivity(card, log);
 }
 
 const personName = (p: Assignee) => `${p.firstName} ${p.lastName}`.trim();
@@ -325,7 +317,10 @@ export function useAppState() {
   }, []);
 
   useEffect(() => {
-    if (loaded) saveState(state);
+    if (!loaded) return;
+    void saveState(state).then(apply => {
+      if (apply) setState(apply);
+    });
   }, [state, loaded]);
 
   /** Alle 30 Sekunden (und beim Zurückkehren in den Tab) Änderungen anderer holen. */
@@ -394,7 +389,7 @@ export function useAppState() {
       }
       const newBoards = { ...s.boards };
       delete newBoards[id];
-      return { boards: newBoards, lists: newLists, cards: newCards };
+      return { ...s, boards: newBoards, lists: newLists, cards: newCards };
     });
   }, []);
 

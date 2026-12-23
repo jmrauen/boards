@@ -416,7 +416,12 @@ export function CardModal({
                     }}
                   />
                 ) : (
-                  <h2 className={`cm-title${readOnly ? ' readonly' : ''}`} onClick={() => !readOnly && setEditingTitle(true)}>
+                  <h2 className={`cm-title${readOnly ? ' readonly' : ''}`} onClick={() => {
+                    if (readOnly) return;
+                    // Der Titel kann inzwischen von jemand anderem geändert worden sein.
+                    setTitle(card.title);
+                    setEditingTitle(true);
+                  }}>
                     {card.title}
                   </h2>
                 )}

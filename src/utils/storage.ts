@@ -1,18 +1,7 @@
 import type { AppState, Board, Card, Label } from '../types';
 import { DEFAULT_LABELS } from '../types';
-import { loadRemote, saveRemote, pollRemote, markSynced } from './kvStore';
-
-/** A card stored under an older schema — every field is optional. */
-interface LegacyCard extends Omit<Partial<Card>, 'checklists' | 'labelIds'> {
-  // V1 schema: single checklist as inline array.
-  checklist?: { id: string; text: string; completed: boolean }[];
-  // V2 schema: full checklist objects.
-  checklists?: Card['checklists'];
-  // V1/V2 schema: full label copies on each card.
-  labels?: Label[];
-  // V3 schema (current): just ids.
-  labelIds?: string[];
-}
+import { loadRemote, saveRemote, pollRemote, type StateUpdate } from './kvStore';
+import { normalizeCard, type LegacyCard } from './normalize';
 
 interface LegacyBoard extends Partial<Board> {
   labels?: Label[];
@@ -39,17 +28,8 @@ function migrate(state: AppState): AppState {
   for (const [id, raw] of Object.entries(state.cards)) {
     const c = raw as LegacyCard;
 
-    // Promote legacy `checklist` → `checklists`
-    const checklists =
-      c.checklists ??
-      (c.checklist && c.checklist.length > 0
-        ? [{ id: 'cl-' + id, title: 'Checkliste', items: c.checklist }]
-        : []);
-
-    // Promote legacy `labels: Label[]` → `labelIds: string[]`.
-    let labelIds: string[] = c.labelIds ?? [];
+    // Labels aus dem alten Format für das Board merken.
     if (!c.labelIds && Array.isArray(c.labels)) {
-      labelIds = c.labels.map(l => l.id);
       const ownerBoardId = boardIdOfCard(id);
       if (ownerBoardId) {
         const bucket = labelsFoundPerBoard.get(ownerBoardId) ?? new Map<string, Label>();
@@ -60,23 +40,7 @@ function migrate(state: AppState): AppState {
       }
     }
 
-    const migratedCard: Card = {
-      id: c.id ?? id,
-      title: c.title ?? '',
-      description: c.description ?? '',
-      labelIds,
-      checklists,
-      dueDate: c.dueDate ?? null,
-      recurrence: c.recurrence ?? null,
-      assignees: c.assignees ?? [],
-      archived: c.archived ?? false,
-      completed: c.completed ?? false,
-      createdAt: c.createdAt ?? new Date().toISOString(),
-      comments: c.comments ?? [],
-      activity: c.activity ?? [],
-      attachments: c.attachments ?? [],
-    };
-    cards[id] = migratedCard;
+    cards[id] = normalizeCard(c, id);
   }
 
   // Boards: ensure `labels` is present. If the board predates board-owned
@@ -123,45 +87,18 @@ export async function loadState(): Promise<AppState | null> {
   return raw ? migrate(raw) : null;
 }
 
-export function saveState(state: AppState): void {
-  // fire-and-forget; kvStore writes localStorage synchronously as a mirror
-  void saveRemote(state);
+/** Speichert den State; liefert ein Update, wenn dabei Änderungen anderer dazukamen. */
+export async function saveState(state: AppState): Promise<StateUpdate | null> {
+  try {
+    // kvStore writes localStorage synchronously as a mirror
+    return await saveRemote(state);
+  } catch (e) {
+    console.warn('[boards] Speichern fehlgeschlagen', e);
+    return null;
+  }
 }
 
-/**
- * Holt Änderungen anderer aus ChurchTools und wendet sie auf `state` an.
- * Liefert `null`, wenn es nichts zu übernehmen gibt.
- */
-export async function pollChanges(): Promise<((state: AppState) => AppState) | null> {
-  const changes = await pollRemote();
-  if (!changes) return null;
-
-  // Geänderte Teile durch dieselbe Normalisierung wie beim Laden schicken.
-  const incoming = migrate({
-    boards: Object.fromEntries(changes.boards.map(b => [b.board.id, b.board])),
-    lists: Object.assign({}, ...changes.boards.map(b => b.lists)),
-    cards: Object.fromEntries(changes.cards.map(c => [c.id, c])),
-  });
-
-  return state => {
-    const boards = { ...state.boards };
-    const lists = { ...state.lists };
-    const cards = { ...state.cards };
-
-    for (const boardId of changes.removedBoardIds) {
-      for (const listId of boards[boardId]?.listOrder ?? []) {
-        for (const cardId of lists[listId]?.cardIds ?? []) delete cards[cardId];
-        delete lists[listId];
-      }
-      delete boards[boardId];
-    }
-    Object.assign(boards, incoming.boards);
-    Object.assign(lists, incoming.lists);
-    Object.assign(cards, incoming.cards);
-    for (const cardId of changes.removedCardIds) delete cards[cardId];
-
-    const next = { ...state, boards, lists, cards };
-    markSynced(next, Object.keys(incoming.boards), Object.keys(incoming.cards));
-    return next;
-  };
+/** Holt Änderungen anderer aus ChurchTools; `null`, wenn es nichts zu übernehmen gibt. */
+export function pollChanges(): Promise<StateUpdate | null> {
+  return pollRemote();
 }
