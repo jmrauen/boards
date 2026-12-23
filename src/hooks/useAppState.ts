@@ -18,10 +18,12 @@ import { DEFAULT_LABELS } from '../types';
 import { describeRecurrence, isValidRecurrence, nextDueDate } from '../utils/recurrence';
 import { today } from '../utils/dates';
 import { trimActivity } from '../utils/mergeState';
-import { loadState, saveState, pollChanges } from '../utils/storage';
+import { loadState, saveState, pollChanges, pollLatest } from '../utils/storage';
 
 /** Wie oft Änderungen anderer aus ChurchTools geholt werden. */
 const POLL_MS = 30 * 1000;
+/** So lange wartet das Speichern einer Beschreibung höchstens auf den Stand aus ChurchTools. */
+const REFRESH_TIMEOUT_MS = 5000;
 
 /** Eingebaute UUID (ChurchTools läuft immer über HTTPS → sicherer Kontext). */
 const uuid = (): string => crypto.randomUUID();
@@ -347,6 +349,21 @@ export function useAppState() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loaded]);
+
+  /** Holt sofort Änderungen anderer und liefert die Karte in ihrer neuesten Fassung. */
+  const refreshCard = useCallback(async (cardId: string): Promise<Card | undefined> => {
+    const latest = pollLatest()
+      .then(apply => {
+        if (!apply) return stateRef.current.cards[cardId];
+        setState(apply);
+        return apply(stateRef.current).cards[cardId];
+      })
+      .catch(() => stateRef.current.cards[cardId]);
+    const timeout = new Promise<Card | undefined>(resolve => {
+      window.setTimeout(() => resolve(stateRef.current.cards[cardId]), REFRESH_TIMEOUT_MS);
+    });
+    return Promise.race([latest, timeout]);
+  }, []);
 
   const createBoard = useCallback((title: string, background: string): string => {
     const id = uuid();
@@ -1215,6 +1232,7 @@ export function useAppState() {
     archiveList,
     createCard,
     updateCard,
+    refreshCard,
     archiveCard,
     moveCardToList,
     moveCardToBoard,

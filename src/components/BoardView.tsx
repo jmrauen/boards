@@ -35,6 +35,7 @@ interface BoardViewProps {
   onArchiveList: (boardId: string, listId: string) => void;
   onCreateCard: (listId: string, title: string, beforeCardId?: string) => string;
   onUpdateCard: (id: string, updates: Partial<Card>) => void;
+  onRefreshCard: (id: string) => Promise<Card | undefined>;
   onArchiveCard: (listId: string, cardId: string) => void;
   onToggleLabel: (cardId: string, labelId: string) => void;
   onCreateBoardLabel: (boardId: string, name: string, color: string) => string;
@@ -91,6 +92,7 @@ export function BoardView({
   onArchiveList,
   onCreateCard,
   onUpdateCard,
+  onRefreshCard,
   onArchiveCard,
   onToggleLabel,
   onCreateBoardLabel,
@@ -392,6 +394,7 @@ export function BoardView({
           currentUserName={currentUserName}
           onClose={() => setSelectedCardInfo(null)}
           onUpdate={(updates) => onUpdateCard(selectedCard.id, updates)}
+          onRefresh={() => onRefreshCard(selectedCard.id)}
           onAddComment={(body, mentions) => onAddCardComment(selectedCard.id, body, mentions)}
           onUpdateComment={(commentId, body) =>
             onUpdateCardComment(selectedCard.id, commentId, body)

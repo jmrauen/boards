@@ -123,7 +123,8 @@ auch in den KV-Store geschrieben.
   entsteht Last auf der ChurchTools-API. Für den Anfang ok, später ggf.
   `debounce(saveState, 500)` einbauen.
 - Gleichzeitige Änderungen werden zusammengeführt. Ändern zwei Personen dasselbe
-  Feld (z. B. die Beschreibung), gewinnt, wer zuletzt speichert. Zwischen Lesen
+  Feld (z. B. den Titel), gewinnt, wer zuletzt speichert; bei der Beschreibung
+  fragt die App nach. Zwischen Lesen
   und Schreiben bleibt zudem ein kurzes Zeitfenster, das die App nicht
   absichern kann.
 

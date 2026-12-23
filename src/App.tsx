@@ -66,6 +66,7 @@ function App() {
     archiveList,
     createCard,
     updateCard,
+    refreshCard,
     archiveCard,
     moveCardToList,
     moveCardToBoard,
@@ -526,6 +527,7 @@ function App() {
           onArchiveList={archiveList}
           onCreateCard={createCard}
           onUpdateCard={updateCard}
+          onRefreshCard={refreshCard}
           onArchiveCard={archiveCard}
           onToggleLabel={toggleCardLabel}
           onCreateBoardLabel={createBoardLabel}

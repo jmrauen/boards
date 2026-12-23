@@ -47,6 +47,40 @@
   padding: 6px 16px;
 }
 
+/* Jemand anderes hat die Beschreibung geändert, während man sie bearbeitet */
+.desc-conflict {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: #fff4e5;
+  border: 1px solid #f8c477;
+  border-radius: 4px;
+  color: #6b4f1d;
+  font-size: 14px;
+}
+
+.desc-conflict-text {
+  max-height: 160px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 4px;
+  color: #172b4d;
+  word-break: break-word;
+}
+
+.desc-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.desc-conflict-actions .btn-cancel {
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
 .desc-display {
   padding: 8px 12px;
   font-size: 15px;

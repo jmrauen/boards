@@ -81,6 +81,7 @@ let base: AppState = emptyState();
 let syncRev = 0;
 
 let saveChain: Promise<unknown> = Promise.resolve();
+let pollChain: Promise<unknown> = Promise.resolve();
 let lastEnqueuedSave: AppState | null = null;
 /** Zählt angestoßene Speichervorgänge — der Abgleich verwirft Ergebnisse, wenn sich das ändert. */
 let saveGeneration = 0;
@@ -526,7 +527,19 @@ function createUpdate(from: AppState, to: AppState): StateUpdate {
  * startet während des Lesens eine), kommt `null` zurück; der nächste Abgleich
  * holt das nach.
  */
-export async function pollRemote(): Promise<StateUpdate | null> {
+export function pollRemote(): Promise<StateUpdate | null> {
+  // Nacheinander, damit ein langsamer Abgleich keinen neueren Stand zurückdreht.
+  const run = pollChain.then(doPollRemote);
+  pollChain = run.catch(() => undefined);
+  return run;
+}
+
+/** Wartet, bis die bisher angestoßenen Speichervorgänge durch sind. */
+export async function savesSettled(): Promise<void> {
+  await saveChain.catch(() => undefined);
+}
+
+async function doPollRemote(): Promise<StateUpdate | null> {
   if (!isCtReady() || !loadPromise || saving()) return null;
   await loadPromise;
   const moduleId = await getModule();

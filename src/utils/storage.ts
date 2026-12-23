@@ -1,6 +1,6 @@
 import type { AppState, Board, Card, Label } from '../types';
 import { DEFAULT_LABELS } from '../types';
-import { loadRemote, saveRemote, pollRemote, type StateUpdate } from './kvStore';
+import { loadRemote, saveRemote, savesSettled, pollRemote, type StateUpdate } from './kvStore';
 import { normalizeCard, type LegacyCard } from './normalize';
 
 interface LegacyBoard extends Partial<Board> {
@@ -100,5 +100,11 @@ export async function saveState(state: AppState): Promise<StateUpdate | null> {
 
 /** Holt Änderungen anderer aus ChurchTools; `null`, wenn es nichts zu übernehmen gibt. */
 export function pollChanges(): Promise<StateUpdate | null> {
+  return pollRemote();
+}
+
+/** Wie `pollChanges`, wartet aber vorher laufende Speicherungen ab. */
+export async function pollLatest(): Promise<StateUpdate | null> {
+  await savesSettled();
   return pollRemote();
 }

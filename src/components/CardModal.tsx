@@ -10,7 +10,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { useEscape } from '../utils/useEscape';
 import { labelStyle } from '../utils/color';
 import { isWebUrl, markdownUrlTransform } from '../utils/links';
-import { MarkdownEditor } from './MarkdownEditor';
+import { DescriptionEditor } from './DescriptionEditor';
 import { DueDatePicker } from './DueDatePicker';
 import { dueStatus, dueTone, DUE_LABEL, formatDueLong } from '../utils/dates';
 import { describeRecurrence } from '../utils/recurrence';
@@ -47,6 +47,8 @@ interface CardModalProps {
   boardPeople?: Assignee[];
   onClose: () => void;
   onUpdate: (updates: Partial<Card>) => void;
+  /** Änderungen anderer sofort holen; liefert die neueste Fassung der Karte. */
+  onRefresh: () => Promise<Card | undefined>;
   onMoveToList: (destListId: string) => void;
   /** Andere Boards, in die die Karte verschoben werden darf. */
   moveTargets?: MoveTarget[];
@@ -108,6 +110,7 @@ export function CardModal({
   boardPeople = [],
   onClose,
   onUpdate,
+  onRefresh,
   onMoveToList,
   moveTargets = [],
   onMoveToBoard,
@@ -133,7 +136,6 @@ export function CardModal({
 }: CardModalProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [title, setTitle] = useState(card.title);
-  const [description, setDescription] = useState(card.description);
   const [editingDesc, setEditingDesc] = useState(false);
   const [activeChip, setActiveChip] = useState<ChipPopover>(null);
   const [newChecklistTitle, setNewChecklistTitle] = useState('Checkliste');
@@ -692,7 +694,6 @@ export function CardModal({
                     <button
                       className="cm-section-action"
                       onClick={() => {
-                        setDescription(card.description);
                         setEditingDesc(true);
                       }}
                     >
@@ -701,44 +702,18 @@ export function CardModal({
                   )}
                 </div>
                 {editingDesc ? (
-                  <div>
-                    <MarkdownEditor
-                      autoFocus
-                      value={description}
-                      onChange={setDescription}
-                      placeholder="Detailliertere Beschreibung hinzufügen…"
-                      onSubmit={() => {
-                        onUpdate({ description });
-                        setEditingDesc(false);
-                      }}
-                    />
-                    <div className="desc-actions">
-                      <button
-                        className="btn-primary"
-                        onClick={() => {
-                          onUpdate({ description });
-                          setEditingDesc(false);
-                        }}
-                      >
-                        Speichern
-                      </button>
-                      <button
-                        className="btn-cancel"
-                        onClick={() => {
-                          setDescription(card.description);
-                          setEditingDesc(false);
-                        }}
-                      >
-                        Abbrechen
-                      </button>
-                    </div>
-                  </div>
+                  <DescriptionEditor
+                    current={card.description}
+                    changedBy={activity.findLast(a => a.kind === 'description')?.actorName}
+                    onRefresh={async () => (await onRefresh())?.description}
+                    onSave={description => onUpdate({ description })}
+                    onClose={() => setEditingDesc(false)}
+                  />
                 ) : card.description ? (
                   <div
                     className={`desc-display${readOnly ? ' readonly' : ''}`}
                     onClick={() => {
                       if (readOnly) return;
-                      setDescription(card.description);
                       setEditingDesc(true);
                     }}
                     title={readOnly ? undefined : 'Klicken zum Bearbeiten'}
@@ -772,7 +747,6 @@ export function CardModal({
                   <button
                     className="desc-empty-btn"
                     onClick={() => {
-                      setDescription('');
                       setEditingDesc(true);
                     }}
                   >
