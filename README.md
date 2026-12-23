@@ -30,6 +30,7 @@ Claudio Testa, [CC0 via Wikimedia Commons](https://commons.wikimedia.org/wiki/Fi
 - E-Mail-Benachrichtigung beim Zuweisen von Karten und Checklistenpunkten
 - „Meine Aufgaben“-Übersicht und Board-Report
 - Mobile Ansicht
+- Hinweis auf neue Versionen für Admins (siehe unten)
 - Persistenz über ChurchTools `customdatavalues` (KV-Store), automatischer
   Fallback auf `localStorage` für Dev/Offline
 
@@ -50,6 +51,13 @@ Beim Zuweisen einer Karte oder eines Checklistenpunkts kann Boards der Person
 eine E-Mail schicken, mit Board, Liste, Karte, Fälligkeitsdatum und direktem
 Link zur Karte. Versand über ChurchTools, Absender ist der angemeldete User.
 Der Schalter sitzt in der Personenauswahl und gilt pro Browser.
+
+## Hinweis auf neue Versionen
+
+Wer in ChurchTools „Personen administrieren“ darf, sieht auf der Startseite einen
+Hinweis, sobald es auf GitHub ein neueres Release gibt, mit Link zum ZIP. Dafür
+fragt der Browser höchstens einmal am Tag die GitHub-API ab. Bei allen anderen
+gibt es weder Hinweis noch Abfrage. Installiert wird nichts automatisch.
 
 ## Setup
 

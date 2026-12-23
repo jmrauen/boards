@@ -5,6 +5,7 @@ import { BoardList } from './components/BoardList';
 import { MyTodos } from './components/MyTodos';
 import { BoardView } from './components/BoardView';
 import { ReportPage } from './components/ReportPage';
+import { UpdateBanner } from './components/UpdateBanner';
 import { initChurchTools, type CtUser } from './utils/ct';
 import { boardBackgroundStyle } from './utils/background';
 import {
@@ -26,6 +27,7 @@ import { useDisableZoom } from './utils/useDisableZoom';
 import { useLockPageScroll } from './utils/useLockPageScroll';
 import { useSystemFontScale } from './utils/useSystemFontScale';
 import { useDocumentTitle } from './utils/useDocumentTitle';
+import { useUpdateCheck } from './utils/useUpdateCheck';
 import { getNotifyByMail, sendAssignmentMail, sendMentionMail } from './utils/assignMail';
 import type { Assignee } from './types';
 import { collectPersonImages, PersonImagesContext } from './utils/personImages';
@@ -348,6 +350,8 @@ function App() {
   useLockPageScroll(!!user && loaded);
   useDocumentTitle(currentBoard ? (showReport ? `Bericht ${currentBoard.title}` : currentBoard.title) : null);
 
+  const [update, dismissUpdate] = useUpdateCheck(!!user && loaded);
+
   // Bekannte Profilbilder je Person, falls eine gespeicherte Kopie keins hat
   const personImages = useMemo(
     () => collectPersonImages(state, user ? [user] : []),
@@ -504,6 +508,9 @@ function App() {
           if (currentBoard) navigate(currentBoard.id, true);
         }}
       />
+
+      {/* Nur auf der Startseite, damit im Board kein Platz verloren geht */}
+      {!currentBoard && update && <UpdateBanner release={update} onDismiss={dismissUpdate} />}
 
       {currentBoard && showReport ? (
         <ReportPage
