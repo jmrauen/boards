@@ -103,8 +103,8 @@ export function pollChanges(): Promise<StateUpdate | null> {
   return pollRemote();
 }
 
-/** Wie `pollChanges`, wartet aber vorher laufende Speicherungen ab. */
-export async function pollLatest(): Promise<StateUpdate | null> {
+/** Holt Änderungen anderer an einem Board, sobald laufende Speicherungen durch sind. */
+export async function pollBoard(boardId?: string): Promise<StateUpdate | null> {
   await savesSettled();
-  return pollRemote();
+  return pollRemote(boardId);
 }

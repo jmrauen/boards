@@ -275,6 +275,32 @@ test('gelöschtes Board bleibt gelöscht', async () => {
   assert.deepEqual(Object.keys(s.boards), ['b1']);
 });
 
+test('Abgleich nur eines Boards: Änderung kommt an, andere Boards bleiben', async () => {
+  const [a, b] = await twoTabs();
+  await a.change(s => void (s.cards.c1.description = 'neu'));
+  const update = await b.kv.pollRemote('b1');
+  b.edit(s => void Object.assign(s, update!(b.state)));
+  assert.equal(b.state.cards.c1.description, 'neu');
+  assert.deepEqual(Object.keys(b.state.boards).sort(), ['b1', 'b2']);
+  await settled(a, b);
+});
+
+test('Abgleich nur eines Boards: verschobene Karte wird im anderen gefunden', async () => {
+  const [a, b] = await twoTabs();
+  await a.change(s => {
+    s.lists.todo.cardIds = ['c2', 'c3'];
+    s.lists.other.cardIds = ['c1'];
+  });
+  b.edit(s => void (s.cards.c1.title = 'Neu'));
+  const update = await b.kv.pollRemote('b1');
+  b.edit(s => void Object.assign(s, update!(b.state)));
+  assert.deepEqual(b.state.lists.other.cardIds, ['c1']);
+  await b.save();
+  const s = await settled(a, b);
+  assert.equal(s.cards.c1.title, 'Neu');
+  assert.deepEqual([s.lists.todo.cardIds, s.lists.other.cardIds], [['c2', 'c3'], ['c1']]);
+});
+
 test('zufällige gleichzeitige Änderungen: alle Tabs einigen sich, nichts geht verloren', async () => {
   let seed = 1;
   const random = (n: number) => {

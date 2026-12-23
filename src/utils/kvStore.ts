@@ -525,11 +525,11 @@ function createUpdate(from: AppState, to: AppState): StateUpdate {
  * Liest alle Boards aus ChurchTools und liefert, was sich gegenüber dem letzten
  * gemeinsamen Stand geändert hat. Läuft gerade eine eigene Speicherung (oder
  * startet während des Lesens eine), kommt `null` zurück; der nächste Abgleich
- * holt das nach.
+ * holt das nach. Mit `boardId` wird nur dieses Board gelesen.
  */
-export function pollRemote(): Promise<StateUpdate | null> {
+export function pollRemote(boardId?: string): Promise<StateUpdate | null> {
   // Nacheinander, damit ein langsamer Abgleich keinen neueren Stand zurückdreht.
-  const run = pollChain.then(doPollRemote);
+  const run = pollChain.then(() => doPollRemote(boardId));
   pollChain = run.catch(() => undefined);
   return run;
 }
@@ -539,7 +539,7 @@ export async function savesSettled(): Promise<void> {
   await saveChain.catch(() => undefined);
 }
 
-async function doPollRemote(): Promise<StateUpdate | null> {
+async function doPollRemote(boardId?: string): Promise<StateUpdate | null> {
   if (!isCtReady() || !loadPromise || saving()) return null;
   await loadPromise;
   const moduleId = await getModule();
@@ -547,8 +547,13 @@ async function doPollRemote(): Promise<StateUpdate | null> {
 
   const generation = saveGeneration;
   let reads: ReadBoard[];
+  let partial: boolean;
   try {
-    reads = await readBoards(moduleId);
+    const categoryId = boardId && base.boards[boardId] ? boardCategoryId(boardId) : null;
+    const single = categoryId ? await readBoardCategory(moduleId, categoryId) : null;
+    // Fehlt eine Karte, kann sie in ein anderes Board gewandert sein → alles lesen.
+    partial = !!single && cardIdsOf(base, single.board.id).every(id => single.cards.has(id));
+    reads = single && partial ? [single] : await readBoards(moduleId);
   } catch (e) {
     console.warn('[boards] Abgleich mit ChurchTools fehlgeschlagen', e);
     return null;
@@ -558,10 +563,10 @@ async function doPollRemote(): Promise<StateUpdate | null> {
   const previous = base;
   const known: AppState = { ...base, boards: { ...base.boards } };
   const present = new Set(reads.map(r => r.board.id));
-  for (const boardId of Object.keys(known.boards)) {
-    if (present.has(boardId)) continue;
-    delete known.boards[boardId];
-    remoteBoards.delete(boardId);
+  for (const id of Object.keys(known.boards)) {
+    if (partial || present.has(id)) continue;
+    delete known.boards[id];
+    remoteBoards.delete(id);
   }
   reads.forEach(rememberRemote);
   base = buildRemote(reads, known);

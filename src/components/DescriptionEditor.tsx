@@ -15,6 +15,9 @@ interface DescriptionEditorProps {
   onClose: () => void;
 }
 
+/** So oft wird beim Bearbeiten nachgesehen, ob jemand anderes gespeichert hat. */
+const CHECK_MS = 5000;
+
 const joinBoth = (theirs: string, mine: string) => [theirs, mine].filter(t => t.trim()).join('\n\n---\n\n');
 
 /**
@@ -45,10 +48,40 @@ export function DescriptionEditor({ current, changedBy, onRefresh, onSave, onClo
     };
   }, []);
 
+  // Beim Öffnen und danach regelmäßig nachsehen; Änderungen kommen über `current` an.
+  const refreshRef = useRef(onRefresh);
+  useEffect(() => {
+    refreshRef.current = onRefresh;
+  });
+  useEffect(() => {
+    let running = false;
+    const check = async () => {
+      if (running || document.visibilityState !== 'visible') return;
+      running = true;
+      try {
+        await refreshRef.current();
+      } finally {
+        running = false;
+      }
+    };
+    void check();
+    const handle = window.setInterval(check, CHECK_MS);
+    return () => window.clearInterval(handle);
+  }, []);
+
   const setDraft = (text: string) => {
     draftRef.current = text;
     setDraftState(text);
   };
+
+  // Noch nichts getippt: die neue Fassung einfach übernehmen.
+  if (current !== base && draft === base) {
+    setBase(current);
+    setDraftState(current);
+  }
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
 
   const conflict = current !== base && current !== draft;
 

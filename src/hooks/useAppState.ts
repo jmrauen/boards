@@ -18,7 +18,7 @@ import { DEFAULT_LABELS } from '../types';
 import { describeRecurrence, isValidRecurrence, nextDueDate } from '../utils/recurrence';
 import { today } from '../utils/dates';
 import { trimActivity } from '../utils/mergeState';
-import { loadState, saveState, pollChanges, pollLatest } from '../utils/storage';
+import { loadState, saveState, pollChanges, pollBoard } from '../utils/storage';
 
 /** Wie oft Änderungen anderer aus ChurchTools geholt werden. */
 const POLL_MS = 30 * 1000;
@@ -352,7 +352,7 @@ export function useAppState() {
 
   /** Holt sofort Änderungen anderer und liefert die Karte in ihrer neuesten Fassung. */
   const refreshCard = useCallback(async (cardId: string): Promise<Card | undefined> => {
-    const latest = pollLatest()
+    const latest = pollBoard(findBoardForCard(stateRef.current, cardId) ?? undefined)
       .then(apply => {
         if (!apply) return stateRef.current.cards[cardId];
         setState(apply);
